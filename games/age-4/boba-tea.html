@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>颜色数量珍珠奶茶</title>
+<meta name="game-icon" content="🧋" />
+<meta name="game-desc" content="1-7颜色与数量配对" />
+<style>
+  :root {
+    --cup-h: 186px;
+    --pearl-h: 44px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    margin: 0;
+    padding: 10px 12px 14px;
+    min-height: 100vh;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Comic Sans MS", sans-serif;
+    color: #4a3520;
+    /* 奶茶店温馨奶油木桌背景 */
+    background: linear-gradient(180deg, #ffedd5 0%, #fef3c7 50%, #e5c391 100%);
+    /* 底部居中，方便希沃大屏幼儿触控 */
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 490;
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 960px;
+    background: rgba(255, 253, 249, 0.94);
+    border: 4px solid #f59e0b;
+    border-radius: 28px;
+    box-shadow: 0 14px 38px rgba(120, 70, 20, 0.22), inset 0 0 0 3px #fef9c3;
+    overflow: hidden;
+    transition: max-width 0.2s ease;
+  }
+
+  .app-shell.size-sm {
+    max-width: 800px;
+    --cup-h: 158px;
+    --pearl-h: 38px;
+  }
+  .app-shell.size-md {
+    max-width: 960px;
+    --cup-h: 186px;
+    --pearl-h: 44px;
+  }
+  .app-shell.size-lg {
+    max-width: 1120px;
+    --cup-h: 212px;
+    --pearl-h: 50px;
+  }
+
+  header.top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 9px 14px;
+    background: linear-gradient(90deg, #ffedd5 0%, #fef9c3 60%, #dcfce7 100%);
+    border-bottom: 2px solid rgba(245, 158, 11, 0.25);
+  }
+
+  .title-area {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .title-area h1 {
+    margin: 0;
+    font-size: 1.08rem;
+    color: #92400e;
+    white-space: nowrap;
+  }
+
+  .progress-badge {
+    background: #16a34a;
+    color: #fff;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  .star-badge {
+    background: #fffbeb;
+    border: 2px solid #fbbf24;
+    color: #d97706;
+    padding: 1px 10px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  button.btn {
+    border: none;
+    border-radius: 11px;
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #fff;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18);
+    transition: transform 0.1s, box-shadow 0.1s;
+    font-family: inherit;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+
+  button.btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+  }
+
+  .btn-mode    { background: #8b5cf6; }
+  .btn-hint    { background: #2563eb; }
+  .btn-shuffle { background: #ea580c; }
+  .btn-size    { background: #0284c7; }
+  .btn-sound   { background: #10b981; }
+  .btn-sound.muted { background: #9ca3af; }
+  .btn-full    { background: #475569; }
+
+  .game-body {
+    padding: 10px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .guide-banner {
+    text-align: center;
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #92400e;
+    background: #fef3c7;
+    border: 2px solid #fde047;
+    border-radius: 12px;
+    padding: 5px 12px;
+  }
+
+  /* 奶茶杯展示区 */
+  .cups-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+  }
+
+  .cups-row.mode-4 {
+    grid-template-columns: repeat(4, 1fr);
+    max-width: 680px;
+    width: 100%;
+    margin: 0 auto;
+    gap: 14px;
+  }
+
+  .cup-card {
+    height: var(--cup-h);
+    background: #ffffff;
+    border: 3px solid #fde68a;
+    border-radius: 20px;
+    padding: 8px 5px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 4px 0 #fcd34d, 0 5px 10px rgba(0, 0, 0, 0.06);
+    transition: transform 0.16s, border-color 0.18s, background-color 0.18s;
+  }
+
+  .cup-card.drag-over {
+    transform: scale(1.06);
+    border-color: #2563eb;
+    background: #eff6ff;
+  }
+
+  .cup-card.hint-glow {
+    animation: bounceHint 0.8s infinite ease-in-out;
+    border-color: #f59e0b;
+    box-shadow: 0 0 18px rgba(245, 158, 11, 0.7);
+  }
+
+  .cup-card.wrong-shake {
+    animation: shakeCard 0.4s ease;
+  }
+
+  .cup-card.completed {
+    border-color: #16a34a;
+    background: #f0fdf4;
+    box-shadow: 0 4px 0 #4ade80;
+    animation: happyPop 0.5s ease;
+    cursor: default;
+  }
+
+  /* 奶茶杯结构（圆顶盖+数字圆牌+杯身） */
+  .boba-cup {
+    position: relative;
+    width: 88%;
+    max-width: 104px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: 8px;
+  }
+
+  /* 吸管（完成时弹出） */
+  .straw {
+    position: absolute;
+    top: -12px;
+    left: 62%;
+    width: 9px;
+    height: 28px;
+    border-radius: 4px;
+    transform: rotate(12deg) scaleY(0);
+    transform-origin: bottom center;
+    background: repeating-linear-gradient(
+      45deg,
+      #ffffff,
+      #ffffff 4px,
+      #ef4444 4px,
+      #ef4444 8px
+    );
+    border: 1.5px solid #7f1d1d;
+    z-index: 1;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .cup-card.completed .straw {
+    transform: rotate(12deg) scaleY(1);
+  }
+
+  /* 穹顶杯盖 */
+  .cup-dome {
+    width: 92%;
+    height: 44px;
+    border-radius: 50px 50px 6px 6px;
+    border: 3px solid #4a3520;
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .cup-dome::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: 14%;
+    width: 18px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.55);
+    transform: rotate(-22deg);
+  }
+
+  .cup-rim {
+    width: 108%;
+    height: 14px;
+    border-radius: 7px;
+    border: 3px solid #4a3520;
+    margin-bottom: -4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background: inherit;
+  }
+
+  .cup-num-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2.5px solid #4a3520;
+    box-shadow: inset 0 0 0 1.5px rgba(74, 53, 32, 0.25);
+    color: #3f2a1d;
+    font-family: "Comic Sans MS", "PingFang SC", sans-serif;
+    font-size: 1.05rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    top: -4px;
+    z-index: 5;
+  }
+
+  .cup-body-wrap {
+    width: 86%;
+    flex: 1;
+    min-height: 68px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .cup-body-glass {
+    width: 100%;
+    height: 100%;
+    background: #f8fafc;
+    clip-path: polygon(2% 0%, 98% 0%, 88% 100%, 12% 100%);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .cup-outline-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .juice-fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 0%;
+    transition: height 0.35s ease;
+    z-index: 1;
+  }
+
+  .pearls-in-cup {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    padding: 4px 10% 6px;
+    display: flex;
+    flex-wrap: wrap-reverse;
+    align-items: center;
+    justify-content: center;
+    align-content: flex-start;
+    gap: 2px;
+  }
+
+  .mini-pearl {
+    width: 17px;
+    height: 17px;
+    animation: dropPearl 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .cup-status {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #78350f;
+    background: #fef3c7;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-top: 4px;
+    white-space: nowrap;
+  }
+
+  .cup-card.completed .cup-status {
+    background: #dcfce7;
+    color: #15803d;
+  }
+
+  /* 下方毛球珍珠盘 */
+  .tray-panel {
+    background: rgba(255, 247, 237, 0.85);
+    border: 3px dashed #f59e0b;
+    border-radius: 22px;
+    padding: 10px 12px;
+  }
+
+  .tray-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #92400e;
+  }
+
+  .pearl-grid {
+    display: grid;
+    grid-template-columns: repeat(14, 1fr);
+    gap: 6px;
+  }
+
+  .pearl-grid.cols-10 {
+    grid-template-columns: repeat(10, 1fr);
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .pearl-slot {
+    height: var(--pearl-h);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pearl-btn {
+    width: 100%;
+    height: 100%;
+    max-width: var(--pearl-h);
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #fde68a;
+    box-shadow: 0 3px 0 #fcd34d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    touch-action: none;
+    transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+  }
+
+  .pearl-btn.selected {
+    transform: scale(1.14);
+    border-color: #2563eb;
+    background: #eff6ff;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35);
+  }
+
+  .pearl-btn.hint-glow {
+    animation: bounceHint 0.8s infinite ease-in-out;
+    border-color: #f59e0b;
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.8);
+  }
+
+  .drag-ghost {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    transform: scale(1.25);
+    filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.28));
+  }
+
+  @keyframes dropPearl {
+    0% { transform: translateY(-16px) scale(0.5); }
+    100% { transform: translateY(0) scale(1); }
+  }
+
+  @keyframes happyPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes shakeCard {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-7px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+
+  @keyframes bounceHint {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-5px) scale(1.05); }
+  }
+
+  .feedback-toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(90px);
+    background: #fffbeb;
+    border: 3px solid #f59e0b;
+    color: #92400e;
+    padding: 9px 22px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 1rem;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+    z-index: 200;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .feedback-toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .win-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(40, 25, 10, 0.45);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 500;
+    padding: 20px 20px 54px;
+  }
+
+  .win-modal.open {
+    display: flex;
+  }
+
+  .win-card {
+    background: #fffdf7;
+    border: 5px solid #f59e0b;
+    border-radius: 30px;
+    padding: 24px;
+    max-width: 400px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    animation: happyPop 0.5s ease;
+  }
+
+  .win-stars { font-size: 3rem; margin-bottom: 6px; }
+  .win-card h2 { margin: 0 0 8px; color: #b45309; font-size: 1.5rem; }
+  .win-card p { margin: 0 0 18px; color: #78350f; font-size: 1rem; font-weight: 600; }
+
+  .win-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  .win-actions .btn {
+    font-size: 1.05rem;
+    padding: 11px 20px;
+    border-radius: 16px;
+  }
+
+  @media (max-width: 780px) {
+    .app-shell.size-md { --cup-h: 146px; --pearl-h: 36px; }
+    .cups-row { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .pearl-grid { grid-template-columns: repeat(7, 1fr); }
+    .cup-dome { height: 32px; }
+    .cup-num-badge { width: 22px; height: 22px; font-size: 0.88rem; }
+    .mini-pearl { width: 13px; height: 13px; }
+    .controls { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app-shell size-md" id="appShell">
+  <header class="top-bar">
+    <div class="title-area">
+      <h1>🧋 颜色数量珍珠奶茶</h1>
+      <span class="progress-badge" id="progressText">已完成 0 / 7 杯</span>
+      <span class="star-badge">⭐ <span id="starCount">0</span></span>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-mode" id="modeBtn">🧋 1~7杯(中班)</button>
+      <button class="btn btn-hint" id="hintBtn">💡 提示</button>
+      <button class="btn btn-shuffle" id="shuffleBtn">🔄 重玩</button>
+      <button class="btn btn-size" id="sizeBtn">📐 适中</button>
+      <button class="btn btn-sound" id="soundBtn">🔊 声音</button>
+      <button class="btn btn-full" id="fullBtn">⛶ 全屏</button>
+    </div>
+  </header>
+
+  <div class="game-body">
+    <div class="guide-banner" id="guideBanner">
+      看清杯盖上的【颜色】和【数字】，把相同颜色的毛球珍珠放进杯子里吧！（可拖拽，也可先点珍珠再点杯子）
+    </div>
+
+    <div class="cups-row" id="cupsRow"></div>
+
+    <div class="tray-panel">
+      <div class="tray-header">
+        <span>🟡 彩色毛球珍珠盘</span>
+        <span id="pearlLeftText">剩余 28 颗</span>
+      </div>
+      <div class="pearl-grid" id="pearlGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="feedback-toast" id="toast"></div>
+
+<div class="win-modal" id="winModal">
+  <div class="win-card">
+    <div class="win-stars">🧋🎉🍓</div>
+    <h2>所有珍珠奶茶都做好啦！</h2>
+    <p id="winDesc">颜色和数量全都配对成功，大家一起干杯吧！</p>
+    <div class="win-actions">
+      <button class="btn btn-shuffle" id="playAgainBtn">🔄 再做一轮</button>
+      <button class="btn btn-mode" id="switchModeBtn">🥤 切换杯数</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const CUPS_CONFIG = [
+    { num: 1, cnNum: '一', colorId: 'mint',   colorName: '薄荷绿', lid: '#5bb59a', dark: '#2d7a64', juice: 'rgba(110, 231, 183, 0.55)', pearl: '#34d399', pearlDark: '#059669' },
+    { num: 2, cnNum: '二', colorId: 'pink',   colorName: '樱花粉', lid: '#e389b9', dark: '#a64378', juice: 'rgba(249, 168, 212, 0.58)', pearl: '#f472b6', pearlDark: '#db2777' },
+    { num: 3, cnNum: '三', colorId: 'orange', colorName: '活力橙', lid: '#ee8940', dark: '#b35312', juice: 'rgba(253, 186, 116, 0.62)', pearl: '#fb923c', pearlDark: '#ea580c' },
+    { num: 4, cnNum: '四', colorId: 'blue',   colorName: '天空蓝', lid: '#5f9ad6', dark: '#2a629c', juice: 'rgba(147, 197, 253, 0.60)', pearl: '#60a5fa', pearlDark: '#2563eb' },
+    { num: 5, cnNum: '五', colorId: 'red',    colorName: '草莓红', lid: '#e46058', dark: '#a32820', juice: 'rgba(252, 165, 165, 0.62)', pearl: '#ef4444', pearlDark: '#b91c1c' },
+    { num: 6, cnNum: '六', colorId: 'lime',   colorName: '青草绿', lid: '#91c643', dark: '#548213', juice: 'rgba(190, 242, 100, 0.62)', pearl: '#84cc16', pearlDark: '#4d7c0f' },
+    { num: 7, cnNum: '七', colorId: 'purple', colorName: '香芋紫', lid: '#8364ad', dark: '#513478', juice: 'rgba(196, 181, 253, 0.62)', pearl: '#a855f7', pearlDark: '#6b21a8' }
+  ];
+
+  const CN_COUNT = ['', '一颗', '两颗', '三颗', '四颗', '五颗', '六颗', '七颗'];
+
+  function createPomPomSVG(fill, dark, size = 34) {
+    return `<svg viewBox="0 0 48 48" width="${size}" height="${size}">
+      <circle cx="24" cy="24" r="18" fill="${fill}" stroke="${dark}" stroke-width="2"/>
+      <circle cx="14" cy="14" r="3" fill="${fill}"/>
+      <circle cx="34" cy="14" r="3" fill="${fill}"/>
+      <circle cx="12" cy="26" r="3" fill="${fill}"/>
+      <circle cx="36" cy="26" r="3" fill="${fill}"/>
+      <circle cx="24" cy="9" r="3" fill="${fill}"/>
+      <circle cx="24" cy="39" r="3" fill="${fill}"/>
+      <circle cx="18" cy="17" r="4.5" fill="rgba(255,255,255,0.4)"/>
+      <circle cx="29" cy="28" r="2" fill="rgba(255,255,255,0.25)"/>
+    </svg>`;
+  }
+
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+
+  function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.14) {
+    if (!soundEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+  }
+
+  const SFX = {
+    pick() { playTone(560, 0.07, 'sine', 0, 0.12); },
+    drop(n) { playTone(480 + n * 45, 0.1, 'triangle', 0, 0.15); },
+    cupDone() {
+      playTone(523.25, 0.12, 'triangle', 0, 0.18);
+      playTone(659.25, 0.12, 'triangle', 0.09, 0.18);
+      playTone(783.99, 0.22, 'triangle', 0.18, 0.2);
+    },
+    wrong() {
+      playTone(300, 0.12, 'sine', 0, 0.1);
+      playTone(250, 0.16, 'sine', 0.1, 0.08);
+    },
+    win() {
+      [523, 587, 659, 784, 880, 1046].forEach((n, i) => playTone(n, 0.24, 'triangle', i * 0.09, 0.2));
+    }
+  };
+
+  let cachedZhVoice = null;
+  function findChineseVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return null;
+    const cnVoice = voices.find(v =>
+      /zh[-_]?cn/i.test(v.lang) ||
+      /普通话|中国大陆|huihui|yaoyao|kangkang|xiaoxiao|yunxi|ting-ting|google\s*普通话/i.test(v.name)
+    );
+    if (cnVoice) return cnVoice;
+    return voices.find(v =>
+      /^zh/i.test(v.lang) ||
+      /cmn/i.test(v.lang) ||
+      /chinese|中文|国语|國語/i.test(v.name)
+    ) || null;
+  }
+
+  if ('speechSynthesis' in window) {
+    cachedZhVoice = findChineseVoice();
+    window.speechSynthesis.onvoiceschanged = () => {
+      cachedZhVoice = findChineseVoice();
+    };
+  }
+
+  function speakCN(chineseText) {
+    if (!soundEnabled || !('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!cachedZhVoice && voices.length > 0) cachedZhVoice = findChineseVoice();
+    if (voices.length > 0 && !cachedZhVoice) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(chineseText);
+      if (cachedZhVoice) {
+        u.voice = cachedZhVoice;
+        u.lang = cachedZhVoice.lang || 'zh-CN';
+      } else {
+        u.lang = 'zh-CN';
+      }
+      u.rate = 0.98;
+      u.pitch = 1.15;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  const appShell = document.getElementById('appShell');
+  const cupsRowEl = document.getElementById('cupsRow');
+  const pearlGridEl = document.getElementById('pearlGrid');
+  const progressTextEl = document.getElementById('progressText');
+  const starCountEl = document.getElementById('starCount');
+  const pearlLeftTextEl = document.getElementById('pearlLeftText');
+  const toastEl = document.getElementById('toast');
+  const winModal = document.getElementById('winModal');
+  const winDescEl = document.getElementById('winDesc');
+
+  const modeBtn = document.getElementById('modeBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const shuffleBtn = document.getElementById('shuffleBtn');
+  const sizeBtn = document.getElementById('sizeBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const fullBtn = document.getElementById('fullBtn');
+  const playAgainBtn = document.getElementById('playAgainBtn');
+  const switchModeBtn = document.getElementById('switchModeBtn');
+
+  let stars = 0;
+  let easyMode = false;
+  let cups = [];
+  let pearls = [];
+  let selectedPearlId = null;
+  let hintCupColorId = null;
+  let toastTimer = null;
+
+  const SIZE_OPTIONS = [
+    { cls: 'size-md', label: '适中' },
+    { cls: 'size-sm', label: '小巧' },
+    { cls: 'size-lg', label: '稍大' }
+  ];
+  let sizeIdx = 0;
+
+  function addStars(n = 1) {
+    stars += n;
+    starCountEl.textContent = stars;
+    if (window.KidsCommon) {
+      window.KidsCommon.addStars(n);
+    }
+  }
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+  }
+
+  function initGame() {
+    cleanupDrag();
+    selectedPearlId = null;
+    hintCupColorId = null;
+    winModal.classList.remove('open');
+    stopConfetti();
+
+    const maxCup = easyMode ? 4 : 7;
+    cups = CUPS_CONFIG.slice(0, maxCup).map(cfg => ({
+      ...cfg,
+      filled: 0,
+      locked: false
+    }));
+
+    const rawPearls = [];
+    let pid = 0;
+    cups.forEach(c => {
+      for (let i = 0; i < c.num; i++) {
+        rawPearls.push({
+          id: pid++,
+          colorId: c.colorId,
+          colorName: c.colorName,
+          fill: c.pearl,
+          dark: c.pearlDark,
+          used: false
+        });
+      }
+    });
+
+    pearls = shuffle(rawPearls);
+    render();
+  }
+
+  function render() {
+    removeAllGhosts();
+    const totalCups = cups.length;
+    const doneCups = cups.filter(c => c.locked).length;
+    const leftPearls = pearls.filter(p => !p.used).length;
+
+    progressTextEl.textContent = `已完成 ${doneCups} / ${totalCups} 杯`;
+    pearlLeftTextEl.textContent = `剩余 ${leftPearls} 颗`;
+
+    cupsRowEl.className = `cups-row ${easyMode ? 'mode-4' : ''}`;
+    cupsRowEl.innerHTML = '';
+
+    cups.forEach(cup => {
+      const card = document.createElement('div');
+      const isHint = hintCupColorId === cup.colorId;
+      card.className = `cup-card ${cup.locked ? 'completed' : ''} ${isHint ? 'hint-glow' : ''}`;
+      card.dataset.colorId = cup.colorId;
+
+      const pct = Math.round((cup.filled / cup.num) * 84);
+      let pearlsHTML = '';
+      for (let i = 0; i < cup.filled; i++) {
+        pearlsHTML += `<div class="mini-pearl">${createPomPomSVG(cup.pearl, cup.pearlDark, 17)}</div>`;
+      }
+
+      card.innerHTML = `
+        <div class="boba-cup">
+          <div class="straw"></div>
+          <div class="cup-dome" style="background:${cup.lid};">
+            <div class="cup-rim" style="background:${cup.lid};">
+              <div class="cup-num-badge">${cup.num}</div>
+            </div>
+          </div>
+          <div class="cup-body-wrap">
+            <div class="cup-body-glass">
+              <div class="juice-fill" style="height:${pct}%; background:${cup.juice};"></div>
+              <div class="pearls-in-cup">${pearlsHTML}</div>
+            </div>
+            <svg class="cup-outline-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <polygon points="2,0 98,0 88,99 12,99" fill="none" stroke="#4a3520" stroke-width="3" stroke-linejoin="round"/>
+              <line x1="14" y1="88" x2="86" y2="88" stroke="#4a3520" stroke-width="2" opacity="0.5"/>
+            </svg>
+          </div>
+        </div>
+        <div class="cup-status">${cup.locked ? '✓ 做好啦' : `${cup.colorName} ${cup.filled}/${cup.num}`}</div>
+      `;
+
+      card.addEventListener('click', () => {
+        if (cup.locked) {
+          speakCN(`${cup.cnNum}号${cup.colorName}奶茶，有${CN_COUNT[cup.num]}珍珠`);
+          return;
+        }
+        if (selectedPearlId !== null) {
+          tryPutPearl(selectedPearlId, cup.colorId);
+        } else {
+          SFX.pick();
+          speakCN(`${cup.cnNum}号${cup.colorName}杯子，需要${CN_COUNT[cup.num - cup.filled]}`);
+        }
+      });
+
+      cupsRowEl.appendChild(card);
+    });
+
+    pearlGridEl.className = `pearl-grid ${easyMode ? 'cols-10' : ''}`;
+    pearlGridEl.innerHTML = '';
+
+    let hintedOnePearl = false;
+    pearls.forEach(p => {
+      const slot = document.createElement('div');
+      slot.className = 'pearl-slot';
+
+      if (!p.used) {
+        const btn = document.createElement('div');
+        let shouldHint = false;
+        if (hintCupColorId === p.colorId && !hintedOnePearl) {
+          shouldHint = true;
+          hintedOnePearl = true;
+        }
+
+        btn.className = `pearl-btn ${selectedPearlId === p.id ? 'selected' : ''} ${shouldHint ? 'hint-glow' : ''}`;
+        btn.innerHTML = createPomPomSVG(p.fill, p.dark, 32);
+        btn.addEventListener('pointerdown', (e) => handlePearlPointerDown(e, p));
+        slot.appendChild(btn);
+      }
+
+      pearlGridEl.appendChild(slot);
+    });
+  }
+
+  function tryPutPearl(pearlId, cupColorId) {
+    const pearl = pearls.find(p => p.id === pearlId);
+    const cup = cups.find(c => c.colorId === cupColorId);
+    if (!pearl || !cup || pearl.used || cup.locked) return;
+
+    if (pearl.colorId === cup.colorId) {
+      pearl.used = true;
+      cup.filled++;
+      selectedPearlId = null;
+      hintCupColorId = null;
+
+      if (cup.filled === cup.num) {
+        cup.locked = true;
+        addStars(1);
+        SFX.cupDone();
+        showToast(`太棒了！${cup.num} 号【${cup.colorName}】珍珠奶茶做好啦！🥤`);
+        speakCN(`${CN_COUNT[cup.filled]}！${cup.cnNum}号${cup.colorName}奶茶做好啦！`);
+        render();
+
+        if (cups.every(c => c.locked)) {
+          winDescEl.textContent = easyMode
+            ? '1到4号彩色珍珠奶茶全都做好啦！'
+            : '1到7号七杯彩色珍珠奶茶全都做好啦！';
+          setTimeout(() => {
+            SFX.win();
+            startConfetti();
+            winModal.classList.add('open');
+            speakCN('太棒了！所有珍珠奶茶全都做好啦！');
+          }, 550);
+        }
+      } else {
+        SFX.drop(cup.filled);
+        speakCN(CN_COUNT[cup.filled]);
+        render();
+      }
+    } else {
+      SFX.wrong();
+      selectedPearlId = null;
+      render();
+      const cardEl = cupsRowEl.querySelector(`.cup-card[data-color-id="${cupColorId}"]`);
+      if (cardEl) cardEl.classList.add('wrong-shake');
+      showToast(`颜色不对哦，这是【${pearl.colorName}】珍珠，要放进【${pearl.colorName}】杯子里！`);
+      speakCN(`这是${pearl.colorName}珍珠，找找${pearl.colorName}杯子`);
+    }
+  }
+
+  let dragState = null;
+
+  function removeAllGhosts() {
+    document.querySelectorAll('.drag-ghost').forEach(g => g.remove());
+    document.querySelectorAll('.pearl-btn').forEach(el => {
+      el.style.opacity = '';
+    });
+  }
+
+  function clearDropHighlights() {
+    document.querySelectorAll('.cup-card.drag-over').forEach(el => el.classList.remove('drag-over'));
+  }
+
+  function cleanupDrag() {
+    window.removeEventListener('pointermove', handlePointerMove);
+    window.removeEventListener('pointerup', handlePointerUp);
+    window.removeEventListener('pointercancel', handlePointerUp);
+
+    if (dragState && dragState.sourceEl) {
+      try {
+        if (dragState.sourceEl.hasPointerCapture(dragState.pointerId)) {
+          dragState.sourceEl.releasePointerCapture(dragState.pointerId);
+        }
+      } catch (_) {}
+      dragState.sourceEl.removeEventListener('lostpointercapture', handleLostCapture);
+    }
+
+    dragState = null;
+    clearDropHighlights();
+    removeAllGhosts();
+  }
+
+  function handleLostCapture(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    cleanupDrag();
+  }
+
+  window.addEventListener('blur', cleanupDrag);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cleanupDrag();
+  });
+
+  function handlePearlPointerDown(e, pearl) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (dragState) return;
+    e.preventDefault();
+    ensureAudio();
+    removeAllGhosts();
+
+    const el = e.currentTarget;
+    dragState = {
+      pointerId: e.pointerId,
+      pearl,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: 22,
+      offsetY: 22,
+      dragging: false,
+      ghost: null,
+      sourceEl: el
+    };
+
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    el.addEventListener('lostpointercapture', handleLostCapture);
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+  }
+
+  function findNearestCupCard(clientX, clientY) {
+    const cards = Array.from(cupsRowEl.querySelectorAll('.cup-card:not(.completed)'));
+    const pad = 14;
+    for (const c of cards) {
+      const r = c.getBoundingClientRect();
+      if (clientX >= r.left - pad && clientX <= r.right + pad &&
+          clientY >= r.top - pad && clientY <= r.bottom + pad) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  function handlePointerMove(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+
+    if (!dragState.dragging && Math.hypot(dx, dy) > 12) {
+      dragState.dragging = true;
+      selectedPearlId = null;
+      SFX.pick();
+      speakCN(dragState.pearl.colorName);
+
+      removeAllGhosts();
+      const ghost = document.createElement('div');
+      ghost.className = 'drag-ghost';
+      ghost.innerHTML = createPomPomSVG(dragState.pearl.fill, dragState.pearl.dark, 42);
+      document.body.appendChild(ghost);
+      dragState.ghost = ghost;
+      dragState.sourceEl.style.opacity = '0.25';
+    }
+
+    if (dragState.dragging && dragState.ghost) {
+      e.preventDefault();
+      dragState.ghost.style.left = `${e.clientX - dragState.offsetX}px`;
+      dragState.ghost.style.top = `${e.clientY - dragState.offsetY}px`;
+
+      clearDropHighlights();
+      const hoverCup = findNearestCupCard(e.clientX, e.clientY);
+      if (hoverCup) hoverCup.classList.add('drag-over');
+    }
+  }
+
+  function handlePointerUp(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const { pearl, dragging } = dragState;
+    cleanupDrag();
+
+    if (dragging) {
+      const targetCup = findNearestCupCard(e.clientX, e.clientY);
+      if (targetCup) {
+        tryPutPearl(pearl.id, targetCup.dataset.colorId);
+      }
+    } else {
+      selectedPearlId = selectedPearlId === pearl.id ? null : pearl.id;
+      if (selectedPearlId !== null) {
+        SFX.pick();
+        speakCN(pearl.colorName);
+      }
+      render();
+    }
+  }
+
+  function toggleMode() {
+    easyMode = !easyMode;
+    modeBtn.textContent = easyMode ? '🥤 1~4杯(3岁)' : '🧋 1~7杯(中班)';
+    initGame();
+    showToast(easyMode ? '已切换到 1~4杯 轻松版！' : '已切换到 1~7杯 完整版！');
+  }
+
+  modeBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    toggleMode();
+  });
+
+  switchModeBtn.addEventListener('click', () => {
+    SFX.pick();
+    toggleMode();
+  });
+
+  shuffleBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    initGame();
+    showToast('重新打乱啦，开始做珍珠奶茶吧！');
+  });
+
+  playAgainBtn.addEventListener('click', () => {
+    SFX.pick();
+    initGame();
+  });
+
+  hintBtn.addEventListener('click', () => {
+    ensureAudio();
+    const targetCup = cups.find(c => !c.locked);
+    if (!targetCup) return;
+    hintCupColorId = targetCup.colorId;
+    SFX.pick();
+    const need = targetCup.num - targetCup.filled;
+    showToast(`小提示：找【${targetCup.colorName}】珍珠放进 ${targetCup.num} 号杯（还差 ${need} 颗）！`);
+    speakCN(`找一找${targetCup.colorName}珍珠，放进${targetCup.cnNum}号杯子里`);
+    render();
+  });
+
+  sizeBtn.addEventListener('click', () => {
+    sizeIdx = (sizeIdx + 1) % SIZE_OPTIONS.length;
+    SIZE_OPTIONS.forEach(opt => appShell.classList.remove(opt.cls));
+    const cur = SIZE_OPTIONS[sizeIdx];
+    appShell.classList.add(cur.cls);
+    sizeBtn.textContent = `📐 ${cur.label}`;
+    SFX.pick();
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊 声音' : '🔇 静音';
+    soundBtn.classList.toggle('muted', !soundEnabled);
+    if (!soundEnabled && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    } else if (soundEnabled) {
+      SFX.pick();
+    }
+  });
+
+  fullBtn.addEventListener('click', () => {
+    SFX.pick();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    fullBtn.textContent = document.fullscreenElement ? '⛶ 退出' : '⛶ 全屏';
+  });
+
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const ctx = confettiCanvas.getContext('2d');
+  let particles = [];
+  let animId = null;
+
+  function resizeCanvas() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function startConfetti() {
+    const colors = ['#34d399', '#f472b6', '#fb923c', '#60a5fa', '#ef4444', '#a855f7'];
+    particles = Array.from({ length: 110 }, () => ({
+      x: Math.random() * confettiCanvas.width,
+      y: Math.random() * -confettiCanvas.height,
+      w: 9 + Math.random() * 8,
+      h: 6 + Math.random() * 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vy: 2.5 + Math.random() * 4,
+      vx: (Math.random() - 0.5) * 3,
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.2
+    }));
+    loopConfetti();
+  }
+
+  function loopConfetti() {
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vRot;
+      if (p.y > confettiCanvas.height + 20) {
+        p.y = -20;
+        p.x = Math.random() * confettiCanvas.width;
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    animId = requestAnimationFrame(loopConfetti);
+  }
+
+  function stopConfetti() {
+    if (animId) {
+      cancelAnimationFrame(animId);
+      animId = null;
+    }
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  }
+
+  initGame();
+})();
+</script>
+<script src="../../common/common.js"></script>
+</body>
+</html>

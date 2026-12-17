@@ -3,7 +3,8 @@ import path from 'node:path';
 
 const ROOT_DIR = process.cwd();
 const GAMES_DIR = path.join(ROOT_DIR, 'games');
-const OUTPUT_FILE = path.join(ROOT_DIR, 'games.json');
+const OUTPUT_JSON = path.join(ROOT_DIR, 'games.json');
+const OUTPUT_JS = path.join(ROOT_DIR, 'games-data.js');
 
 function extractMeta(html, metaName) {
   const tags = html.match(/<meta\s+[^>]*>/gi) || [];
@@ -64,7 +65,6 @@ function buildIndex() {
           title: extractTitle(html, baseName),
           icon: extractMeta(html, 'game-icon') || '🎮',
           desc: extractMeta(html, 'game-desc') || '',
-          color: extractMeta(html, 'game-color') || '',
           path: relPath
         });
       }
@@ -77,8 +77,9 @@ function buildIndex() {
     games
   };
 
-  fs.writeFileSync(OUTPUT_FILE, JSON.stringify(payload, null, 2), 'utf-8');
-  console.log(`✅ 已自动索引 ${games.length} 个游戏 -> games.json`);
+  fs.writeFileSync(OUTPUT_JSON, JSON.stringify(payload, null, 2), 'utf-8');
+  fs.writeFileSync(OUTPUT_JS, `window.GAMES_DATA = ${JSON.stringify(payload, null, 2)};\n`, 'utf-8');
+  console.log(`✅ 已自动索引 ${games.length} 个游戏 -> games.json & games-data.js`);
 }
 
 buildIndex();

@@ -337,7 +337,6 @@
     padding-top: 6px;
   }
 
-  /* 荷叶：完全参照奶茶 cup-card 的 click + touch-action: manipulation 实现 */
   .lily-pad {
     width: min(27vw, var(--pad-w));
     height: min(23vw, var(--pad-h));
@@ -399,8 +398,8 @@
   }
 
   .start-pad {
-    width: min(28vw, 146px);
-    height: min(21vw, 110px);
+    width: min(26vw, 140px);
+    height: min(20vw, 104px);
     position: relative;
     display: flex;
     align-items: center;
@@ -451,6 +450,39 @@
     animation: rippleOut 0.7s ease-out forwards;
   }
 
+  /* 手动下一题按钮（放在池塘右下角，答对后高亮闪烁） */
+  .next-btn {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    z-index: 12;
+    border: none;
+    border-radius: 18px;
+    padding: 10px 18px;
+    font-size: clamp(14px, 3.6vw, 18px);
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.88);
+    color: #5A4E3C;
+    border: 2.5px solid #D5E5DB;
+    box-shadow: 0 4px 0 rgba(90, 78, 60, 0.16);
+    cursor: pointer;
+    touch-action: manipulation;
+    font-family: inherit;
+    transition: transform 0.12s, background 0.2s, color 0.2s;
+  }
+
+  .next-btn:active {
+    transform: translateY(2px);
+  }
+
+  .next-btn.ready {
+    background: #2ECC71;
+    color: #FFFFFF;
+    border-color: #23A359;
+    box-shadow: 0 5px 0 #1E8449, 0 0 18px rgba(46, 204, 113, 0.55);
+    animation: pulseNext 0.9s infinite ease-in-out;
+  }
+
   .feedback-toast {
     position: fixed;
     bottom: 22px;
@@ -472,6 +504,11 @@
 
   .feedback-toast.show {
     transform: translateX(-50%) translateY(0);
+  }
+
+  @keyframes pulseNext {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.07); }
   }
 
   @keyframes bobPad {
@@ -522,6 +559,7 @@
     .controls { margin-left: 0; }
     button.btn { padding: 6px 9px; font-size: 0.78rem; }
     .game-body { padding: 10px; gap: 8px; }
+    .next-btn { right: 10px; bottom: 10px; padding: 8px 13px; }
   }
 </style>
 </head>
@@ -576,6 +614,8 @@
       <div class="frog-wrap" id="frogWrap">
         <div class="frog-sprite">🐸</div>
       </div>
+
+      <button type="button" class="next-btn" id="nextBtn">➡️ 下一题</button>
     </div>
   </div>
 </div>
@@ -584,7 +624,6 @@
 
 <script>
 (() => {
-  // 屏蔽触屏长按右键菜单，防止大屏误触中断
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 
   let audioCtx = null;
@@ -694,6 +733,7 @@
   const sizeBtn = document.getElementById('sizeBtn');
   const soundBtn = document.getElementById('soundBtn');
   const fullBtn = document.getElementById('fullBtn');
+  const nextBtn = document.getElementById('nextBtn');
 
   let stars = 0;
   let maxLimit = 10;
@@ -701,7 +741,7 @@
   let currentQ = null;
   let showAid = false;
   let locked = false;
-  let nextTimer = null;
+  let landedPad = null;
   let toastTimer = null;
 
   const SIZE_OPTIONS = [
@@ -724,7 +764,7 @@
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
   }
 
   function addStars(n = 1) {
@@ -732,13 +772,6 @@
     starCountEl.textContent = stars;
     if (window.KidsCommon) {
       window.KidsCommon.addStars(n);
-    }
-  }
-
-  function clearNextTimer() {
-    if (nextTimer) {
-      clearTimeout(nextTimer);
-      nextTimer = null;
     }
   }
 
@@ -773,7 +806,12 @@
   }
 
   function renderStepDots() {
-    progressText.textContent = `第 ${stepIndex + 1} / 5 跳`;
+    if (stepIndex >= 5) {
+      progressText.textContent = '过河啦 5 / 5 ✓';
+    } else {
+      progressText.textContent = `第 ${stepIndex + 1} / 5 跳`;
+    }
+
     const box = document.getElementById('stepDots');
     box.innerHTML = '';
     for (let i = 0; i < 5; i++) {
@@ -816,11 +854,16 @@
   }
 
   function startRound(shouldSpeak = true) {
-    clearNextTimer();
+    stopConfetti();
+    if (stepIndex >= 5) {
+      stepIndex = 0;
+    }
     locked = false;
+    landedPad = null;
     showAid = false;
     currentQ = generateQuestion();
 
+    nextBtn.classList.remove('ready');
     renderStepDots();
 
     equationRow.innerHTML = `
@@ -865,6 +908,7 @@
 
     if (num === currentQ.ans) {
       locked = true;
+      landedPad = pad;
       pad.classList.add('correct');
 
       const ansBox = document.getElementById('eqAnswer');
@@ -880,22 +924,17 @@
       addScore(1);
       stepIndex++;
       renderStepDots();
+      nextBtn.classList.add('ready');
 
       const opWord = currentQ.op === '+' ? '加' : '减';
       if (stepIndex >= 5) {
-        stepIndex = 0;
         SFX.win();
         startConfetti();
-        showToast('太棒了！小青蛙连续跳对 5 次过河啦！🎉');
+        showToast('太棒了！跳满 5 步过河啦！点「下一题」继续 🎉');
         speakCN(`太棒了！${currentQ.a}${opWord}${currentQ.b}等于${num}，小青蛙过河啦！`);
-        nextTimer = setTimeout(() => {
-          stopConfetti();
-          startRound(true);
-        }, 1600);
       } else {
-        showToast(`跳对啦！${currentQ.a} ${currentQ.op} ${currentQ.b} = ${num} ⭐`);
-        speakCN(`跳对啦！等于${num}`);
-        nextTimer = setTimeout(() => startRound(true), 1050);
+        showToast(`跳对啦！${currentQ.a} ${currentQ.op} ${currentQ.b} = ${num}，点「下一题」继续 ⭐`);
+        speakCN(`跳对啦！${currentQ.a}${opWord}${currentQ.b}等于${num}`);
       }
     } else {
       pad.classList.add('wrong');
@@ -907,12 +946,22 @@
     }
   }
 
+  nextBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    startRound(true);
+  });
+
   equationRow.addEventListener('click', () => {
     ensureAudio();
     if (!currentQ) return;
     const opWord = currentQ.op === '+' ? '加' : '减';
     SFX.pick();
-    speakCN(`${currentQ.a}${opWord}${currentQ.b}等于几`);
+    if (locked) {
+      speakCN(`${currentQ.a}${opWord}${currentQ.b}等于${currentQ.ans}`);
+    } else {
+      speakCN(`${currentQ.a}${opWord}${currentQ.b}等于几`);
+    }
   });
 
   hintBtn.addEventListener('click', () => {
@@ -947,7 +996,7 @@
     sizeBtn.textContent = `📐 ${cur.label}`;
     SFX.pick();
     requestAnimationFrame(() => {
-      if (!locked) positionFrogAt(startPad, false);
+      positionFrogAt(landedPad || startPad, false);
     });
   });
 
@@ -976,14 +1025,13 @@
     fullBtn.textContent = document.fullscreenElement ? '⛶ 退出' : '⛶ 全屏';
   });
 
-  // 监听池塘尺寸变化（含油猴滑块调整），自动对齐青蛙位置
   if (typeof ResizeObserver === 'function') {
     new ResizeObserver(() => {
-      if (!locked) positionFrogAt(startPad, false);
+      positionFrogAt(landedPad || startPad, false);
     }).observe(pondStage);
   }
   window.addEventListener('resize', () => {
-    if (!locked) positionFrogAt(startPad, false);
+    positionFrogAt(landedPad || startPad, false);
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -992,7 +1040,6 @@
     }
   });
 
-  // 彩带撒花效果
   const confettiCanvas = document.getElementById('confettiCanvas');
   const ctx = confettiCanvas.getContext('2d');
   let particles = [];

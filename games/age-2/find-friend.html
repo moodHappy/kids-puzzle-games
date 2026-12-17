@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>找朋友配对</title>
+  <meta name="game-icon" content="🍎" />
+  <meta name="game-desc" content="拖拽配对与点一点认物" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #F5F0E1;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    #app {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 12px;
+    }
+
+    /* 顶部极简切换栏 */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 52px;
+      flex-shrink: 0;
+    }
+
+    .mode-switch {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 16px;
+      padding: 10px 16px;
+      font-size: 17px;
+      font-weight: 700;
+      background: #E6DEC8;
+      color: #5A4E3C;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s, background 0.2s;
+    }
+
+    .btn.active {
+      background: #FF9F43;
+      color: #FFF;
+      box-shadow: 0 4px 0 #D97D25;
+    }
+
+    .btn:active {
+      transform: scale(0.94);
+    }
+
+    .stars {
+      font-size: 26px;
+      font-weight: bold;
+      color: #E58E26;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    /* 主游戏区 */
+    .game-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      width: 100%;
+    }
+
+    /* 模式1：找朋友配对（大图） */
+    .match-board {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      align-items: center;
+      touch-action: none;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-evenly;
+      align-items: center;
+      width: 100%;
+      gap: 16px;
+    }
+
+    .big-card {
+      width: min(40vw, 220px);
+      height: min(40vw, 220px);
+      background: #FFFFFF;
+      border-radius: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 10px 24px rgba(90, 78, 60, 0.12);
+      border: 6px solid transparent;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, opacity 0.2s, background 0.2s;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .big-card:active {
+      cursor: grabbing;
+    }
+
+    .big-card .emoji {
+      font-size: min(26vw, 130px);
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .big-card.shadow {
+      cursor: pointer;
+    }
+
+    .big-card.shadow .emoji {
+      filter: brightness(0) opacity(0.22);
+    }
+
+    .big-card.selected {
+      border-color: #FF9F43;
+      transform: scale(1.08);
+      box-shadow: 0 14px 28px rgba(255, 159, 67, 0.3);
+    }
+
+    .big-card.drag-over {
+      border-color: #FF9F43;
+      background: #FFF9F0;
+      transform: scale(1.08);
+    }
+
+    .big-card.dragging-clone {
+      position: fixed;
+      left: 0;
+      top: 0;
+      margin: 0;
+      z-index: 1000;
+      pointer-events: none;
+      transition: none !important;
+      animation: none !important;
+      border-color: #FF9F43;
+      box-shadow: 0 20px 40px rgba(90, 78, 60, 0.28);
+    }
+
+    .big-card.matched {
+      border-color: #2ECC71;
+      background: #EAFAF1;
+      transform: scale(1.05);
+      cursor: default;
+    }
+
+    .big-card.matched .emoji {
+      filter: none;
+    }
+
+    .big-card.wrong {
+      animation: shake 0.4s;
+      border-color: #FF6B6B;
+    }
+
+    .label-text {
+      font-size: min(6vw, 28px);
+      font-weight: 800;
+      color: #5A4E3C;
+      margin-top: 6px;
+      pointer-events: none;
+    }
+
+    /* 模式2：点一点认知卡片（超大单图） */
+    .touch-board {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .giant-card {
+      width: min(82vw, 420px);
+      height: min(82vw, 420px);
+      background: #FFFFFF;
+      border-radius: 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 16px 36px rgba(90, 78, 60, 0.14);
+      cursor: pointer;
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .giant-card:active {
+      transform: scale(0.92);
+    }
+
+    .giant-card .emoji {
+      font-size: min(52vw, 260px);
+      line-height: 1;
+    }
+
+    .giant-card .label-text {
+      font-size: min(10vw, 48px);
+      margin-top: 12px;
+    }
+
+    .nav-btns {
+      display: flex;
+      gap: 24px;
+    }
+
+    .nav-btn {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: none;
+      background: #FF9F43;
+      color: #FFF;
+      font-size: 36px;
+      font-weight: bold;
+      box-shadow: 0 6px 0 #D97D25;
+      cursor: pointer;
+    }
+
+    .nav-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #D97D25;
+    }
+
+    /* 过关烟花/大笑脸 */
+    .celebrate {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 160px;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 99;
+    }
+
+    .celebrate.show {
+      opacity: 1;
+      transform: scale(1.2);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.7); }
+      60% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    .pop {
+      animation: pop 0.35s ease-out;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="top-bar">
+      <div class="mode-switch">
+        <button class="btn active" id="btnMatch" onclick="switchMode('match')">找朋友</button>
+        <button class="btn" id="btnTouch" onclick="switchMode('touch')">点一点</button>
+      </div>
+      <div class="stars">⭐ <span id="starCount">0</span></div>
+    </div>
+
+    <div class="game-area">
+      <!-- 模式1：影子配对 -->
+      <div class="match-board" id="matchBoard">
+        <div class="row" id="targetRow"></div>
+        <div class="row" id="choiceRow"></div>
+      </div>
+
+      <!-- 模式2：超大认知卡 -->
+      <div class="touch-board hidden" id="touchBoard">
+        <div class="giant-card" id="giantCard" onclick="playCurrentWord()">
+          <div class="emoji" id="giantEmoji">🍎</div>
+          <div class="label-text" id="giantLabel">苹果</div>
+        </div>
+        <div class="nav-btns">
+          <button class="nav-btn" onclick="changeCard(-1)">◀</button>
+          <button class="nav-btn" onclick="changeCard(1)">▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="celebrate" id="celebrate">🎉</div>
+
+  <script>
+    const ITEMS = [
+      { emoji: '🍎', name: '苹果' },
+      { emoji: '🍌', name: '香蕉' },
+      { emoji: '🍉', name: '西瓜' },
+      { emoji: '🍓', name: '草莓' },
+      { emoji: '🐶', name: '小狗' },
+      { emoji: '🐱', name: '小猫' },
+      { emoji: '🐰', name: '小兔' },
+      { emoji: '🐼', name: '熊猫' },
+      { emoji: '🦆', name: '小鸭' },
+      { emoji: '🚗', name: '小汽车' },
+      { emoji: '🚌', name: '大巴士' },
+      { emoji: '✈️', name: '飞机' },
+      { emoji: '⭐', name: '星星' },
+      { emoji: '🌞', name: '太阳' },
+      { emoji: '🌙', name: '月亮' },
+      { emoji: '🎈', name: '气球' }
+    ];
+
+    let stars = 0;
+    let currentMode = 'match';
+    let selectedItem = null;
+    let matchedCount = 0;
+    let roundItems = [];
+    let touchIndex = 0;
+    let activeDrag = null;
+    let audioCtx = null;
+
+    // 简单语音播报（手机浏览器支持中文TTS）
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'zh-CN';
+      utter.rate = 0.9;
+      utter.pitch = 1.2;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    // 柔和提示音（Web Audio API，无外链）
+    function beep(freq = 520, duration = 0.12, type = 'sine') {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playSuccessSound() {
+      beep(523, 0.12);
+      setTimeout(() => beep(659, 0.12), 100);
+      setTimeout(() => beep(784, 0.25), 200);
+    }
+
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function cancelActiveDrag() {
+      if (!activeDrag) return;
+      if (activeDrag.clone && activeDrag.clone.parentNode) {
+        activeDrag.clone.remove();
+      }
+      if (activeDrag.card) {
+        activeDrag.card.style.opacity = '';
+      }
+      document.querySelectorAll('#targetRow .big-card').forEach(c => c.classList.remove('drag-over'));
+      activeDrag = null;
+    }
+
+    function switchMode(mode) {
+      cancelActiveDrag();
+      currentMode = mode;
+      document.getElementById('btnMatch').classList.toggle('active', mode === 'match');
+      document.getElementById('btnTouch').classList.toggle('active', mode === 'touch');
+      document.getElementById('matchBoard').classList.toggle('hidden', mode !== 'match');
+      document.getElementById('touchBoard').classList.toggle('hidden', mode !== 'touch');
+      if (mode === 'match') {
+        startMatchRound();
+      } else {
+        renderTouchCard();
+      }
+    }
+
+    // 开始新一轮配对（2岁每次放2组大图最合适，不会太难）
+    function startMatchRound() {
+      cancelActiveDrag();
+      selectedItem = null;
+      matchedCount = 0;
+      roundItems = shuffle(ITEMS).slice(0, 2);
+
+      const targetRow = document.getElementById('targetRow');
+      const choiceRow = document.getElementById('choiceRow');
+      targetRow.innerHTML = '';
+      choiceRow.innerHTML = '';
+
+      const targets = shuffle(roundItems);
+      const choices = shuffle(roundItems);
+
+      targets.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'big-card shadow pop';
+        card.dataset.name = item.name;
+        card._item = item;
+        card.innerHTML = `<div class="emoji">${item.emoji}</div>`;
+        card.onclick = () => onTargetClick(card, item);
+        targetRow.appendChild(card);
+      });
+
+      choices.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'big-card pop';
+        card.dataset.name = item.name;
+        card._item = item;
+        card.innerHTML = `<div class="emoji">${item.emoji}</div><div class="label-text">${item.name}</div>`;
+        card.addEventListener('pointerdown', (e) => onChoicePointerDown(e, card, item));
+        choiceRow.appendChild(card);
+      });
+    }
+
+    function selectChoiceCard(card, item) {
+      document.querySelectorAll('#choiceRow .big-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedItem = { card, item };
+    }
+
+    function onChoicePointerDown(e, card, item) {
+      if (card.classList.contains('matched')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (activeDrag) return;
+
+      const rect = card.getBoundingClientRect();
+      activeDrag = {
+        card,
+        item,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        offsetX: e.clientX - rect.left,
+        offsetY: e.clientY - rect.top,
+        rect,
+        isDragging: false,
+        clone: null
+      };
+
+      beep(440, 0.08);
+      speak(item.name);
+    }
+
+    function findDropTarget(cloneRect, pointerX, pointerY) {
+      const centerX = cloneRect.left + cloneRect.width / 2;
+      const centerY = cloneRect.top + cloneRect.height / 2;
+      const targets = document.querySelectorAll('#targetRow .big-card:not(.matched)');
+      let bestTarget = null;
+      let bestDist = Infinity;
+      const pad = 24;
+
+      targets.forEach(target => {
+        const r = target.getBoundingClientRect();
+        const hitByCenter =
+          centerX >= r.left - pad &&
+          centerX <= r.right + pad &&
+          centerY >= r.top - pad &&
+          centerY <= r.bottom + pad;
+        const hitByPointer =
+          pointerX >= r.left - pad &&
+          pointerX <= r.right + pad &&
+          pointerY >= r.top - pad &&
+          pointerY <= r.bottom + pad;
+
+        if (hitByCenter || hitByPointer) {
+          const tCenterX = r.left + r.width / 2;
+          const tCenterY = r.top + r.height / 2;
+          const dist = Math.hypot(centerX - tCenterX, centerY - tCenterY);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestTarget = target;
+          }
+        }
+      });
+
+      return bestTarget;
+    }
+
+    document.addEventListener('pointermove', (e) => {
+      if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+
+      const dx = e.clientX - activeDrag.startX;
+      const dy = e.clientY - activeDrag.startY;
+
+      if (!activeDrag.isDragging && Math.hypot(dx, dy) > 8) {
+        activeDrag.isDragging = true;
+
+        const clone = activeDrag.card.cloneNode(true);
+        clone.classList.remove('pop', 'selected');
+        clone.classList.add('dragging-clone');
+        clone.style.width = `${activeDrag.rect.width}px`;
+        clone.style.height = `${activeDrag.rect.height}px`;
+        document.body.appendChild(clone);
+
+        activeDrag.clone = clone;
+        activeDrag.card.style.opacity = '0.25';
+      }
+
+      if (!activeDrag.isDragging || !activeDrag.clone) return;
+
+      const x = e.clientX - activeDrag.offsetX;
+      const y = e.clientY - activeDrag.offsetY;
+      activeDrag.clone.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.1)`;
+
+      const cloneRect = activeDrag.clone.getBoundingClientRect();
+      const hoveredTarget = findDropTarget(cloneRect, e.clientX, e.clientY);
+
+      document.querySelectorAll('#targetRow .big-card').forEach(t => {
+        t.classList.toggle('drag-over', t === hoveredTarget);
+      });
+    });
+
+    function onDragFinish(e) {
+      if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+
+      const drag = activeDrag;
+      activeDrag = null;
+
+      document.querySelectorAll('#targetRow .big-card').forEach(t => t.classList.remove('drag-over'));
+
+      if (e.type === 'pointerup' && drag.isDragging && drag.clone) {
+        const cloneRect = drag.clone.getBoundingClientRect();
+        const dropTarget = findDropTarget(cloneRect, e.clientX, e.clientY);
+
+        if (dropTarget) {
+          drag.clone.remove();
+          drag.card.style.opacity = '';
+          handleMatchAttempt(drag.card, drag.item, dropTarget, dropTarget._item);
+          return;
+        }
+
+        // 未放到目标上，平滑回弹并销毁悬浮克隆
+        const originRect = drag.card.getBoundingClientRect();
+        const cloneRef = drag.clone;
+        const cardRef = drag.card;
+        cloneRef.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+        requestAnimationFrame(() => {
+          cloneRef.style.transform = `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(1)`;
+          cloneRef.style.opacity = '0.8';
+        });
+        setTimeout(() => {
+          cloneRef.remove();
+          cardRef.style.opacity = '';
+        }, 180);
+      } else if (e.type === 'pointerup' && !drag.isDragging) {
+        // 短按点击：选中卡片（保留点击配对方式）
+        drag.card.style.opacity = '';
+        selectChoiceCard(drag.card, drag.item);
+      } else {
+        // pointercancel 兜底清理
+        if (drag.clone) drag.clone.remove();
+        drag.card.style.opacity = '';
+      }
+    }
+
+    document.addEventListener('pointerup', onDragFinish);
+    document.addEventListener('pointercancel', onDragFinish);
+    window.addEventListener('blur', cancelActiveDrag);
+
+    function onTargetClick(targetCard, targetItem) {
+      if (targetCard.classList.contains('matched')) return;
+      if (!selectedItem) {
+        // 没选下面的图时，点影子也提示一下名字
+        speak('找' + targetItem.name);
+        beep(360, 0.08);
+        return;
+      }
+
+      handleMatchAttempt(selectedItem.card, selectedItem.item, targetCard, targetItem);
+    }
+
+    function handleMatchAttempt(choiceCard, choiceItem, targetCard, targetItem) {
+      if (targetCard.classList.contains('matched') || choiceCard.classList.contains('matched')) return;
+
+      if (choiceItem.name === targetItem.name) {
+        targetCard.classList.remove('shadow', 'drag-over');
+        targetCard.classList.add('matched');
+        targetCard.innerHTML = `<div class="emoji">${targetItem.emoji}</div><div class="label-text">${targetItem.name}</div>`;
+        choiceCard.classList.remove('selected');
+        choiceCard.classList.add('matched');
+        choiceCard.style.opacity = '';
+        selectedItem = null;
+        matchedCount++;
+        stars++;
+        document.getElementById('starCount').textContent = stars;
+        if (window.KidsCommon) {
+          window.KidsCommon.addStars(1);
+        }
+        playSuccessSound();
+        speak('真棒！' + targetItem.name);
+
+        if (matchedCount === roundItems.length) {
+          showCelebrate();
+          setTimeout(startMatchRound, 1400);
+        }
+      } else {
+        targetCard.classList.add('wrong');
+        beep(220, 0.15, 'triangle');
+        setTimeout(() => targetCard.classList.remove('wrong'), 400);
+      }
+    }
+
+    function showCelebrate() {
+      const el = document.getElementById('celebrate');
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 1000);
+    }
+
+    // 点一点模式
+    function renderTouchCard() {
+      const item = ITEMS[touchIndex];
+      const card = document.getElementById('giantCard');
+      document.getElementById('giantEmoji').textContent = item.emoji;
+      document.getElementById('giantLabel').textContent = item.name;
+      card.classList.remove('pop');
+      void card.offsetWidth;
+      card.classList.add('pop');
+      speak(item.name);
+    }
+
+    function playCurrentWord() {
+      const item = ITEMS[touchIndex];
+      const card = document.getElementById('giantCard');
+      card.classList.remove('pop');
+      void card.offsetWidth;
+      card.classList.add('pop');
+      beep(520, 0.08);
+      speak(item.name);
+    }
+
+    function changeCard(step) {
+      touchIndex = (touchIndex + step + ITEMS.length) % ITEMS.length;
+      renderTouchCard();
+    }
+
+    startMatchRound();
+  </script>
+  <script src="../../common/common.js"></script>
+</body>
+</html>

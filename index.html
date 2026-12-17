@@ -27,7 +27,6 @@
       padding: 20px 16px 40px;
     }
 
-    /* 顶部标题和星星 */
     .header {
       display: flex;
       justify-content: space-between;
@@ -59,7 +58,6 @@
       flex-shrink: 0;
     }
 
-    /* 年龄分类标签 */
     .age-tabs {
       display: flex;
       gap: 10px;
@@ -96,7 +94,6 @@
       transform: scale(0.94);
     }
 
-    /* 游戏卡片网格 */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
@@ -168,13 +165,19 @@
 
     .empty-box {
       grid-column: 1 / -1;
-      background: rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.78);
       border-radius: 28px;
-      padding: 48px 20px;
+      padding: 40px 20px;
       text-align: center;
-      font-size: 18px;
-      color: #8C7B65;
-      line-height: 1.6;
+      font-size: 17px;
+      color: #6B5C47;
+      line-height: 1.7;
+    }
+
+    .err-detail {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #A08E77;
     }
   </style>
 </head>
@@ -202,6 +205,8 @@
     </div>
   </div>
 
+  <!-- 兜底索引脚本（即使离线/file协议也能加载） -->
+  <script src="./games-data.js" onerror="window.__NO_GAMES_DATA_JS = true;"></script>
   <script>
     let allGames = [];
     let currentAge = localStorage.getItem('kids_selected_age') || 'all';
@@ -258,12 +263,20 @@
         allGames = data.games || [];
         renderGames();
       } catch (err) {
-        const isFileProtocol = location.protocol === 'file:';
+        // 如果 fetch 失败（例如双击本地打开或网络异常），尝试读取 games-data.js
+        if (window.GAMES_DATA && Array.isArray(window.GAMES_DATA.games)) {
+          allGames = window.GAMES_DATA.games;
+          renderGames();
+          return;
+        }
+
         document.getElementById('gameGrid').innerHTML = `
           <div class="empty-box">
-            ${isFileProtocol
-              ? '⚠️ 浏览器安全限制不允许直接双击打开加载索引。<br>请使用 VS Code 的 <b>Live Server</b>、运行 <code>npx serve</code>，或部署到 GitHub Pages 查看。'
-              : '暂未找到 <code>games.json</code>，请先运行 <code>node scripts/build-index.mjs</code> 或推送到 GitHub 自动构建。'}
+            暂未找到索引文件（<code>games.json</code> / <code>games-data.js</code>）。<br>
+            请检查：1）GitHub 仓库 <b>Settings → Pages → Source</b> 是否已设为 <b>GitHub Actions</b>；<br>
+            2）GitHub <b>Actions</b> 页面最近一次构建是否已变绿完成；<br>
+            3）本地预览需先运行 <code>node scripts/build-index.mjs</code>。
+            <div class="err-detail">错误原因：${err.message}</div>
           </div>
         `;
       }

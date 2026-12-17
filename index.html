@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>宝宝益智乐园</title>
-  <link rel="icon" type="image/jpeg" href="https://raw.githubusercontent.com/moodHappy/Image/main/icon/BearBoxLOGO.jpg" />
-  <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/moodHappy/Image/main/icon/BearBoxLOGO.jpg" />
+  <link rel="icon" type="image/jpeg" href="./logo.jpg" />
+  <link rel="apple-touch-icon" href="./logo.jpg" />
   <style>
     * {
       box-sizing: border-box;
@@ -140,7 +140,6 @@
       font-weight: 600;
     }
 
-    /* 隐藏浏览器自带的搜索清除小叉，用自定义大按钮 */
     .search-input::-webkit-search-cancel-button {
       -webkit-appearance: none;
       appearance: none;
@@ -309,7 +308,7 @@
       <div class="brand">
         <img
           class="site-logo"
-          src="https://raw.githubusercontent.com/moodHappy/Image/main/icon/BearBoxLOGO.jpg"
+          src="./logo.jpg"
           alt="宝宝益智乐园"
           onerror="this.style.display='none';document.getElementById('logoFallback').style.display='flex';"
         />
@@ -349,7 +348,6 @@
     </div>
   </div>
 
-  <!-- 兜底索引脚本 -->
   <script src="./games-data.js" onerror="window.__NO_GAMES_DATA_JS = true;"></script>
   <script>
     const GH_CACHE_KEY = 'kids_gh_auto_index_v1';
@@ -487,7 +485,6 @@
       return list.sort((a, b) => a.age - b.age || a.path.localeCompare(b.path));
     }
 
-    // 兜底方案 3：GitHub Pages 线上自动扫描仓库目录
     async function loadFromGitHubApi() {
       const hostMatch = location.hostname.match(/^([^.]+)\.github\.io$/i);
       if (!hostMatch) return null;
@@ -550,7 +547,6 @@
       return staleCache;
     }
 
-    // 兜底方案 4：本地静态服务器目录列表扫描
     async function loadFromLocalListing() {
       if (location.protocol === 'file:' || /\.github\.io$/i.test(location.hostname)) {
         return null;
@@ -603,7 +599,6 @@
 
       let lastErr = '';
 
-      // 1. 尝试读取 games.json
       try {
         const res = await fetch('./games.json?t=' + Date.now());
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -615,14 +610,12 @@
         lastErr = err.message;
       }
 
-      // 2. 尝试读取 games-data.js
       if (window.GAMES_DATA && Array.isArray(window.GAMES_DATA.games)) {
         allGames = window.GAMES_DATA.games;
         renderGames();
         return;
       }
 
-      // 3. GitHub Pages 线上自动扫描
       const ghGames = await loadFromGitHubApi();
       if (ghGames && ghGames.length > 0) {
         allGames = ghGames;
@@ -630,7 +623,6 @@
         return;
       }
 
-      // 4. 本地开发服务器自动扫描
       const localGames = await loadFromLocalListing();
       if (localGames && localGames.length > 0) {
         allGames = localGames;
@@ -638,12 +630,10 @@
         return;
       }
 
-      // 5. 全失败时显示诊断提示
       document.getElementById('gameGrid').innerHTML = `
         <div class="empty-box">
           暂未找到索引文件（<code>games.json</code> / <code>games-data.js</code>）。<br>
-          如果是公开的 GitHub Pages，请确认仓库为 <b>Public</b> 且游戏放在 <code>games/age-2/</code> 等目录下；<br>
-          或运行 <code>node scripts/build-index.mjs</code> 生成索引后推送。
+          请确认已运行构建命令 <code>node scripts/build-index.mjs</code>。
           <div class="err-detail">错误原因：${escapeHtml(lastErr || '未检测到游戏文件')}</div>
         </div>
       `;

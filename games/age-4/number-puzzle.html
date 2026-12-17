@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>动物数字配对拼图</title>
+<meta name="game-icon" content="🧩" />
+<meta name="game-desc" content="1-7数字动物手势拼图" />
+<style>
+  :root {
+    --notch: 12px;
+    --row-h: 50px;
+    --card-bg: #FFFFFF;
+    --slot-bg: #EAE1CA;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #5A4E3C;
+    background: #F5F0E1;
+  }
+
+  body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 490;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 940px;
+    background: rgba(255, 255, 255, 0.76);
+    border: 4px solid #E6DEC8;
+    border-radius: 28px;
+    box-shadow: 0 12px 32px rgba(90, 78, 60, 0.12);
+    overflow: hidden;
+    transition: max-width 0.2s ease;
+  }
+
+  .app-shell.size-sm {
+    max-width: 780px;
+    --row-h: 43px;
+    --notch: 10px;
+  }
+  .app-shell.size-md {
+    max-width: 940px;
+    --row-h: 50px;
+    --notch: 12px;
+  }
+  .app-shell.size-lg {
+    max-width: 1100px;
+    --row-h: 58px;
+    --notch: 14px;
+  }
+
+  /* 顶部栏：左侧留给 common.js 插入 🏠 返回按钮 */
+  header.top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 10px 14px;
+    background: #FFFFFF;
+    border-bottom: 2px solid #EDE6D4;
+  }
+
+  .title-area {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .title-area h1 {
+    margin: 0;
+    font-size: 1.06rem;
+    font-weight: 800;
+    color: #5A4E3C;
+    white-space: nowrap;
+  }
+
+  .progress-badge {
+    background: #FFF3E0;
+    border: 2px solid #FF9F43;
+    color: #D97D25;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+
+  .star-badge {
+    background: #FFFBEB;
+    border: 2px solid #FBBF24;
+    color: #E58E26;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  button.btn {
+    border: none;
+    border-radius: 14px;
+    padding: 7px 11px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #E6DEC8;
+    color: #5A4E3C;
+    box-shadow: 0 3px 0 #CFC3A6;
+    transition: transform 0.1s, box-shadow 0.1s, background 0.2s;
+    font-family: inherit;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+
+  button.btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #CFC3A6;
+  }
+
+  .btn-primary {
+    background: #FF9F43 !important;
+    color: #FFF !important;
+    box-shadow: 0 3px 0 #D97D25 !important;
+  }
+  .btn-primary:active {
+    box-shadow: 0 1px 0 #D97D25 !important;
+  }
+
+  .btn-sound.on {
+    background: #2ECC71;
+    color: #FFF;
+    box-shadow: 0 3px 0 #23A359;
+  }
+  .btn-sound.muted {
+    background: #CFC7B4;
+    color: #5A4E3C;
+  }
+
+  /* 主游戏区 */
+  main {
+    display: grid;
+    grid-template-columns: 1.28fr 1fr;
+    gap: 12px;
+    padding: 12px;
+    align-items: stretch;
+  }
+
+  .panel {
+    background: rgba(255, 253, 248, 0.85);
+    border: 2px dashed #DFD3B8;
+    border-radius: 22px;
+    padding: 10px;
+  }
+
+  .panel-title {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #5A4E3C;
+    margin: 0 0 8px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .panel-tip {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #8C7B65;
+  }
+
+  /* 拼图盘（7行） */
+  .board-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    touch-action: none;
+  }
+
+  .puzzle-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 4px;
+    border-radius: 14px;
+    transition: background-color 0.25s, transform 0.25s;
+    position: relative;
+  }
+
+  .puzzle-row.completed {
+    background: #EAFAF1;
+    box-shadow: 0 0 0 2px #2ECC71;
+    animation: popSuccess 0.45s ease;
+  }
+
+  .puzzle-row.wrong-shake {
+    background: #FFECEC;
+    animation: shakeRow 0.42s ease;
+  }
+
+  .row-badge {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #EFE8D5;
+    color: #7D6B52;
+    font-weight: 800;
+    font-size: 0.82rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .puzzle-row.completed .row-badge {
+    background: #2ECC71;
+    color: #FFF;
+  }
+
+  .slots-track {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 2.15fr 1.25fr;
+    align-items: center;
+  }
+
+  .slot-wrap {
+    height: var(--row-h);
+    position: relative;
+    filter: drop-shadow(0 2px 2px rgba(90, 78, 60, 0.1));
+  }
+
+  .slot-wrap.col-animal,
+  .slot-wrap.col-hand {
+    margin-left: calc(-1 * var(--notch) + 3px);
+  }
+
+  .slot-inner {
+    width: 100%;
+    height: 100%;
+    background: var(--slot-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: background-color 0.2s, transform 0.15s;
+    cursor: pointer;
+  }
+
+  .slot-wrap.highlight-target .slot-inner {
+    background: #FFEED6;
+    animation: pulseSlot 1s infinite ease-in-out;
+  }
+
+  .slot-wrap.drag-over .slot-inner {
+    background: #FFD8A8;
+    transform: scale(1.03);
+  }
+
+  .slot-placeholder {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #9C8B73;
+    pointer-events: none;
+    text-align: center;
+  }
+
+  /* 拼图块咬合几何形状 */
+  .shape-num {
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--notch)) 0,
+      100% 50%,
+      calc(100% - var(--notch)) 100%,
+      0 100%
+    );
+  }
+
+  .shape-animal {
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--notch)) 0,
+      100% 50%,
+      calc(100% - var(--notch)) 100%,
+      0 100%,
+      var(--notch) 50%
+    );
+  }
+
+  .shape-hand {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      var(--notch) 50%
+    );
+  }
+
+  /* 拼图卡片本体 */
+  .piece-wrap {
+    width: 100%;
+    height: var(--row-h);
+    position: relative;
+    filter: drop-shadow(0 3px 4px rgba(90, 78, 60, 0.16));
+    cursor: grab;
+    touch-action: none;
+    transition: transform 0.15s, filter 0.15s;
+  }
+
+  .piece-wrap:active {
+    cursor: grabbing;
+  }
+
+  .piece-wrap.selected {
+    transform: scale(1.06);
+    filter: drop-shadow(0 0 8px rgba(255, 159, 67, 0.9));
+    z-index: 10;
+  }
+
+  .piece-wrap.locked {
+    cursor: default;
+    filter: drop-shadow(0 2px 2px rgba(46, 204, 113, 0.22));
+  }
+
+  .piece-card {
+    width: 100%;
+    height: 100%;
+    background: var(--card-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .piece-wrap.selected .piece-card {
+    background: #FFF9EE;
+  }
+
+  .piece-card.shape-num {
+    padding: 3px calc(var(--notch) + 2px) 3px 5px;
+  }
+  .piece-card.shape-animal {
+    padding: 3px calc(var(--notch) + 3px);
+  }
+  .piece-card.shape-hand {
+    padding: 3px 5px 3px calc(var(--notch) + 2px);
+  }
+
+  /* 待选卡片盒 */
+  .tray-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tray-grid {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 6px;
+    align-content: center;
+    justify-content: center;
+    padding: 6px;
+    border-radius: 16px;
+    touch-action: none;
+    transition: background-color 0.2s;
+  }
+
+  .tray-grid.drag-over {
+    background: #FFF3E0;
+  }
+
+  .tray-item-num { width: 66px; }
+  .tray-item-animal { width: 138px; }
+  .tray-item-hand { width: 84px; }
+
+  .size-lg .tray-item-num { width: 76px; }
+  .size-lg .tray-item-animal { width: 158px; }
+  .size-lg .tray-item-hand { width: 96px; }
+
+  .size-sm .tray-item-num { width: 58px; }
+  .size-sm .tray-item-animal { width: 120px; }
+  .size-sm .tray-item-hand { width: 74px; }
+
+  .drag-ghost {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    transform: scale(1.08) rotate(-1.5deg);
+    filter: drop-shadow(0 14px 18px rgba(90, 78, 60, 0.28));
+    opacity: 0.96;
+  }
+
+  @keyframes popSuccess {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.025); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes shakeRow {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-7px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+
+  @keyframes pulseSlot {
+    0%, 100% { opacity: 0.85; }
+    50% { opacity: 1; }
+  }
+
+  .animal-cluster {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .animal-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .animal-svg {
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .hand-cluster {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .feedback-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(90px);
+    background: #FFFFFF;
+    border: 3px solid #FF9F43;
+    color: #5A4E3C;
+    padding: 9px 20px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.96rem;
+    box-shadow: 0 8px 20px rgba(90, 78, 60, 0.2);
+    z-index: 200;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .feedback-toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .win-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(90, 78, 60, 0.42);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 500;
+    padding: 20px;
+  }
+
+  .win-modal.open {
+    display: flex;
+  }
+
+  .win-card {
+    background: #FFFFFF;
+    border: 5px solid #FF9F43;
+    border-radius: 32px;
+    padding: 28px 24px;
+    max-width: 380px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(90, 78, 60, 0.28);
+    animation: popSuccess 0.5s ease;
+  }
+
+  .win-stars { font-size: 3rem; margin-bottom: 6px; }
+  .win-card h2 { margin: 0 0 8px; color: #5A4E3C; font-size: 1.5rem; }
+  .win-card p { margin: 0 0 20px; color: #8C7B65; font-size: 1rem; font-weight: 600; }
+
+  .win-card .btn-play-again {
+    background: #2ECC71;
+    color: #FFF;
+    box-shadow: 0 4px 0 #23A359;
+    font-size: 1.1rem;
+    padding: 12px 28px;
+    border-radius: 18px;
+  }
+
+  @media (max-width: 780px) {
+    body {
+      padding: 8px;
+      justify-content: flex-start;
+    }
+    .app-shell.size-md {
+      --row-h: 42px;
+      --notch: 10px;
+    }
+    main {
+      grid-template-columns: 1fr;
+      padding: 8px;
+      gap: 8px;
+    }
+    header.top-bar {
+      padding: 8px 10px;
+    }
+    .controls {
+      margin-left: 0;
+    }
+    .title-area h1 { font-size: 0.96rem; }
+    button.btn { padding: 6px 9px; font-size: 0.78rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app-shell size-md" id="appShell">
+  <header class="top-bar">
+    <div class="title-area">
+      <h1>🧩 动物数字配对拼图</h1>
+      <span class="progress-badge" id="progressText">已完成 0 / 7</span>
+      <span class="star-badge">⭐ <span id="starCount">0</span></span>
+    </div>
+    <div class="controls">
+      <button class="btn btn-primary" id="modeBtn">🔀 自由配对</button>
+      <button class="btn" id="hintBtn">💡 提示</button>
+      <button class="btn" id="shuffleBtn">🔄 重玩</button>
+      <button class="btn" id="sizeBtn">📐 适中</button>
+      <button class="btn btn-sound on" id="soundBtn">🔊 声音</button>
+      <button class="btn" id="fullBtn">⛶ 全屏</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="panel-title">
+        <span>🎯 拼图区（相同数量的 3 张拼成一排）</span>
+        <span class="panel-tip" id="modeTip">任意顺序配对即可</span>
+      </div>
+      <div class="board-rows" id="boardRows"></div>
+    </section>
+
+    <section class="panel tray-panel">
+      <div class="panel-title">
+        <span>🃏 卡片盒（拖拽或点击放置）</span>
+        <span class="panel-tip" id="remainingTip">剩余 21 张</span>
+      </div>
+      <div class="tray-grid" id="trayGrid"></div>
+    </section>
+  </main>
+</div>
+
+<div class="feedback-toast" id="toast"></div>
+
+<div class="win-modal" id="winModal">
+  <div class="win-card">
+    <div class="win-stars">🌟🎉🌟</div>
+    <h2>太棒了！全部拼好啦！</h2>
+    <p>1 到 7 的数字、小动物和手势全都配对成功啦！</p>
+    <button class="btn btn-play-again" id="playAgainBtn">🔄 再玩一次</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const ITEMS_DATA = [
+    { val: 1, numColor: '#2ECC71', numStroke: '#1D8348', animalName: '小狗', animalType: 'dog' },
+    { val: 2, numColor: '#27AE60', numStroke: '#145A32', animalName: '小羊', animalType: 'sheep' },
+    { val: 3, numColor: '#5C6BC0', numStroke: '#283593', animalName: '小熊', animalType: 'bear' },
+    { val: 4, numColor: '#FF9F43', numStroke: '#B35C00', animalName: '小狐狸', animalType: 'fox' },
+    { val: 5, numColor: '#9B59B6', numStroke: '#5B2C6F', animalName: '长颈鹿', animalType: 'giraffe' },
+    { val: 6, numColor: '#2ECC71', numStroke: '#196F3D', animalName: '大熊猫', animalType: 'panda' },
+    { val: 7, numColor: '#F1C40F', numStroke: '#9A7D0A', animalName: '小浣熊', animalType: 'raccoon' }
+  ];
+
+  function createNumberSVG(val, fill, stroke) {
+    return `
+      <svg viewBox="0 0 60 60" width="38" height="38" aria-label="数字 ${val}" style="pointer-events:none;">
+        <text x="30" y="45" text-anchor="middle"
+          font-family="'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif"
+          font-size="44" font-weight="900"
+          fill="${fill}" stroke="${stroke}" stroke-width="3.5"
+          paint-order="stroke">${val}</text>
+      </svg>
+    `;
+  }
+
+  function createAnimalFaceSVG(type, size) {
+    const common = `class="animal-svg" width="${size}" height="${size}" viewBox="0 0 64 64"`;
+    switch (type) {
+      case 'dog':
+        return `<svg ${common}>
+          <ellipse cx="14" cy="30" rx="8" ry="15" transform="rotate(14 14 30)" fill="#5c3a21"/>
+          <ellipse cx="50" cy="30" rx="8" ry="15" transform="rotate(-14 50 30)" fill="#5c3a21"/>
+          <path d="M18 58 Q32 46 46 58 Z" fill="#6d472b"/>
+          <ellipse cx="32" cy="30" rx="18" ry="17" fill="#8b5a2b"/>
+          <ellipse cx="32" cy="37" rx="11" ry="9" fill="#f3dfc1"/>
+          <circle cx="24" cy="27" r="2.8" fill="#1f1f1f"/>
+          <circle cx="40" cy="27" r="2.8" fill="#1f1f1f"/>
+          <circle cx="25" cy="26" r="1" fill="#fff"/>
+          <circle cx="41" cy="26" r="1" fill="#fff"/>
+          <ellipse cx="32" cy="34" rx="4.2" ry="3" fill="#291a10"/>
+          <path d="M29 39 Q32 42 35 39" fill="none" stroke="#291a10" stroke-width="2" stroke-linecap="round"/>
+        </svg>`;
+      case 'sheep':
+        return `<svg ${common}>
+          <circle cx="32" cy="14" r="9" fill="#e5e7eb"/>
+          <circle cx="22" cy="18" r="8" fill="#e5e7eb"/>
+          <circle cx="42" cy="18" r="8" fill="#e5e7eb"/>
+          <circle cx="16" cy="34" r="10" fill="#e5e7eb"/>
+          <circle cx="48" cy="34" r="10" fill="#e5e7eb"/>
+          <circle cx="24" cy="48" r="10" fill="#e5e7eb"/>
+          <circle cx="40" cy="48" r="10" fill="#e5e7eb"/>
+          <circle cx="32" cy="50" r="10" fill="#e5e7eb"/>
+          <ellipse cx="14" cy="26" rx="7" ry="4" transform="rotate(-20 14 26)" fill="#d6b48c"/>
+          <ellipse cx="50" cy="26" rx="7" ry="4" transform="rotate(20 50 26)" fill="#d6b48c"/>
+          <ellipse cx="32" cy="32" rx="14" ry="15" fill="#e7cfa8"/>
+          <circle cx="32" cy="18" r="7" fill="#f3f4f6"/>
+          <circle cx="25" cy="20" r="6" fill="#f3f4f6"/>
+          <circle cx="39" cy="20" r="6" fill="#f3f4f6"/>
+          <circle cx="27" cy="30" r="2.5" fill="#1f1f1f"/>
+          <circle cx="37" cy="30" r="2.5" fill="#1f1f1f"/>
+          <path d="M29 37 L32 39 L35 37" fill="none" stroke="#7c5d3b" stroke-width="2" stroke-linecap="round"/>
+        </svg>`;
+      case 'bear':
+        return `<svg ${common}>
+          <circle cx="16" cy="16" r="8" fill="#4b3222"/>
+          <circle cx="16" cy="16" r="4.5" fill="#c79b6d"/>
+          <circle cx="48" cy="16" r="8" fill="#4b3222"/>
+          <circle cx="48" cy="16" r="4.5" fill="#c79b6d"/>
+          <path d="M16 60 Q32 45 48 60 Z" fill="#4b3222"/>
+          <circle cx="32" cy="32" r="19" fill="#5c3d28"/>
+          <ellipse cx="32" cy="38" rx="9" ry="7.5" fill="#d9b384"/>
+          <circle cx="24" cy="28" r="2.7" fill="#111"/>
+          <circle cx="40" cy="28" r="2.7" fill="#111"/>
+          <circle cx="25" cy="27" r="0.9" fill="#fff"/>
+          <circle cx="41" cy="27" r="0.9" fill="#fff"/>
+          <ellipse cx="32" cy="35" rx="3.8" ry="2.6" fill="#23140b"/>
+          <path d="M29 40 Q32 43 35 40" fill="none" stroke="#23140b" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`;
+      case 'fox':
+        return `<svg ${common}>
+          <polygon points="14,30 14,8 28,20" fill="#ea580c"/>
+          <polygon points="16,25 16,13 24,20" fill="#fed7aa"/>
+          <polygon points="50,30 50,8 36,20" fill="#ea580c"/>
+          <polygon points="48,25 48,13 40,20" fill="#fed7aa"/>
+          <path d="M12 32 Q32 14 52 32 Q50 52 32 54 Q14 52 12 32 Z" fill="#f97316"/>
+          <path d="M13 35 Q24 38 32 53 Q15 51 13 35 Z" fill="#fff7ed"/>
+          <path d="M51 35 Q40 38 32 53 Q49 51 51 35 Z" fill="#fff7ed"/>
+          <circle cx="24" cy="32" r="2.6" fill="#1f1f1f"/>
+          <circle cx="40" cy="32" r="2.6" fill="#1f1f1f"/>
+          <circle cx="32" cy="44" r="3.2" fill="#1f1f1f"/>
+        </svg>`;
+      case 'giraffe':
+        return `<svg ${common}>
+          <rect x="25" y="38" width="14" height="24" rx="4" fill="#fbbf24"/>
+          <circle cx="30" cy="48" r="2.8" fill="#b45309"/>
+          <circle cx="35" cy="56" r="2.4" fill="#b45309"/>
+          <line x1="25" y1="15" x2="23" y2="7" stroke="#92400e" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="23" cy="6" r="3" fill="#78350f"/>
+          <line x1="39" y1="15" x2="41" y2="7" stroke="#92400e" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="41" cy="6" r="3" fill="#78350f"/>
+          <ellipse cx="16" cy="22" rx="6" ry="3.5" transform="rotate(-15 16 22)" fill="#f59e0b"/>
+          <ellipse cx="48" cy="22" rx="6" ry="3.5" transform="rotate(15 48 22)" fill="#f59e0b"/>
+          <ellipse cx="32" cy="27" rx="13" ry="15" fill="#fbbf24"/>
+          <circle cx="25" cy="21" r="2.5" fill="#b45309"/>
+          <circle cx="40" cy="24" r="2" fill="#b45309"/>
+          <ellipse cx="32" cy="34" rx="10" ry="7" fill="#fde68a"/>
+          <circle cx="26" cy="26" r="2.4" fill="#1f1f1f"/>
+          <circle cx="38" cy="26" r="2.4" fill="#1f1f1f"/>
+          <circle cx="29" cy="34" r="1.4" fill="#78350f"/>
+          <circle cx="35" cy="34" r="1.4" fill="#78350f"/>
+        </svg>`;
+      case 'panda':
+        return `<svg ${common}>
+          <circle cx="16" cy="17" r="7.5" fill="#1f2937"/>
+          <circle cx="48" cy="17" r="7.5" fill="#1f2937"/>
+          <path d="M16 60 Q32 44 48 60 Z" fill="#1f2937"/>
+          <ellipse cx="32" cy="32" rx="19" ry="17" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
+          <ellipse cx="23" cy="31" rx="6" ry="7.5" transform="rotate(18 23 31)" fill="#1f2937"/>
+          <ellipse cx="41" cy="31" rx="6" ry="7.5" transform="rotate(-18 41 31)" fill="#1f2937"/>
+          <circle cx="24" cy="30" r="2" fill="#fff"/>
+          <circle cx="40" cy="30" r="2" fill="#fff"/>
+          <ellipse cx="32" cy="37" rx="3.2" ry="2.2" fill="#1f2937"/>
+          <path d="M29 41 Q32 44 35 41" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`;
+      case 'raccoon':
+        return `<svg ${common}>
+          <polygon points="14,26 15,10 27,18" fill="#78716c"/>
+          <polygon points="17,22 17,13 24,18" fill="#e7e5e4"/>
+          <polygon points="50,26 49,10 37,18" fill="#78716c"/>
+          <polygon points="47,22 47,13 40,18" fill="#e7e5e4"/>
+          <ellipse cx="32" cy="33" rx="19" ry="16" fill="#a8a29e"/>
+          <ellipse cx="23" cy="31" rx="7" ry="6" fill="#44403c"/>
+          <ellipse cx="41" cy="31" rx="7" ry="6" fill="#44403c"/>
+          <ellipse cx="32" cy="40" rx="8" ry="6.5" fill="#f5f5f4"/>
+          <circle cx="24" cy="31" r="2.2" fill="#fff"/>
+          <circle cx="40" cy="31" r="2.2" fill="#fff"/>
+          <circle cx="24" cy="31" r="1.1" fill="#111"/>
+          <circle cx="40" cy="31" r="1.1" fill="#111"/>
+          <ellipse cx="32" cy="38" rx="3" ry="2.2" fill="#1c1917"/>
+        </svg>`;
+    }
+  }
+
+  function createAnimalsClusterHTML(val, type) {
+    let rows = [];
+    let size = 30;
+    if (val === 1) { rows = [1]; size = 36; }
+    else if (val === 2) { rows = [2]; size = 32; }
+    else if (val === 3) { rows = [3]; size = 28; }
+    else if (val === 4) { rows = [4]; size = 23; }
+    else if (val === 5) { rows = [5]; size = 19; }
+    else if (val === 6) { rows = [3, 3]; size = 19; }
+    else if (val === 7) { rows = [3, 4]; size = 18; }
+
+    let html = `<div class="animal-cluster">`;
+    for (const count of rows) {
+      html += `<div class="animal-row">`;
+      for (let i = 0; i < count; i++) {
+        html += createAnimalFaceSVG(type, size);
+      }
+      html += `</div>`;
+    }
+    html += `</div>`;
+    return html;
+  }
+
+  function createSingleHandSVG(fingers, size) {
+    const skin = '#f59e0b';
+    const shade = '#d97706';
+    const line = '#78350f';
+
+    let fPath = '';
+    if (fingers === 1) {
+      fPath = `
+        <rect x="24" y="6" width="8" height="26" rx="4" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="32" y="26" width="7" height="12" rx="3.5" fill="${shade}" stroke="${line}" stroke-width="2"/>
+        <rect x="39" y="28" width="6.5" height="11" rx="3" fill="${shade}" stroke="${line}" stroke-width="2"/>
+        <rect x="20" y="30" width="25" height="20" rx="9" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="17" y="31" width="14" height="8" rx="4" transform="rotate(-15 24 35)" fill="${skin}" stroke="${line}" stroke-width="2"/>
+      `;
+    } else if (fingers === 2) {
+      fPath = `
+        <rect x="22" y="7" width="7.5" height="26" rx="3.8" transform="rotate(-12 25 30)" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="33" y="6" width="7.5" height="27" rx="3.8" transform="rotate(10 36 30)" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="39" y="28" width="6.5" height="11" rx="3" fill="${shade}" stroke="${line}" stroke-width="2"/>
+        <rect x="20" y="30" width="25" height="20" rx="9" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="17" y="32" width="14" height="8" rx="4" transform="rotate(-12 24 36)" fill="${skin}" stroke="${line}" stroke-width="2"/>
+      `;
+    } else if (fingers === 3) {
+      fPath = `
+        <rect x="19" y="9" width="7" height="24" rx="3.5" transform="rotate(-12 22 30)" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="28" y="6" width="7" height="27" rx="3.5" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="37" y="9" width="7" height="24" rx="3.5" transform="rotate(12 40 30)" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="20" y="30" width="25" height="20" rx="9" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="18" y="33" width="15" height="8" rx="4" fill="${skin}" stroke="${line}" stroke-width="2"/>
+      `;
+    } else if (fingers === 4) {
+      fPath = `
+        <rect x="17" y="12" width="6.5" height="22" rx="3.2" transform="rotate(-8 20 30)" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="24.5" y="7" width="6.5" height="26" rx="3.2" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="32.5" y="7" width="6.5" height="26" rx="3.2" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="40" y="13" width="6.5" height="21" rx="3.2" transform="rotate(8 43 30)" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="18" y="30" width="28" height="20" rx="9" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="18" y="34" width="16" height="8" rx="4" transform="rotate(-8 25 38)" fill="${shade}" stroke="${line}" stroke-width="2"/>
+      `;
+    } else if (fingers === 5) {
+      fPath = `
+        <rect x="10" y="25" width="6.5" height="16" rx="3.2" transform="rotate(-40 16 38)" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="18" y="11" width="6.2" height="23" rx="3.1" transform="rotate(-10 21 30)" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="26" y="6" width="6.2" height="27" rx="3.1" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="34" y="8" width="6.2" height="25" rx="3.1" transform="rotate(8 37 30)" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="42" y="14" width="6" height="20" rx="3" transform="rotate(18 44 30)" fill="${skin}" stroke="${line}" stroke-width="2"/>
+        <rect x="19" y="30" width="27" height="20" rx="9" fill="${skin}" stroke="${line}" stroke-width="2"/>
+      `;
+    }
+
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-label="手势 ${fingers}">
+      <rect x="25" y="46" width="14" height="14" rx="4" fill="${skin}" stroke="${line}" stroke-width="2"/>
+      ${fPath}
+    </svg>`;
+  }
+
+  function createHandClusterHTML(val) {
+    if (val <= 5) {
+      return `<div class="hand-cluster">${createSingleHandSVG(val, 38)}</div>`;
+    } else {
+      return `<div class="hand-cluster">
+        ${createSingleHandSVG(5, 30)}
+        ${createSingleHandSVG(val - 5, 30)}
+      </div>`;
+    }
+  }
+
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.16) {
+    if (!soundEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+  }
+
+  const SFX = {
+    pick()  { playTone(520, 0.08, 'sine', 0, 0.12); },
+    snap()  { playTone(380, 0.09, 'triangle', 0, 0.16); },
+    match() {
+      playTone(523.25, 0.14, 'triangle', 0, 0.18);
+      playTone(659.25, 0.14, 'triangle', 0.09, 0.18);
+      playTone(783.99, 0.22, 'triangle', 0.18, 0.2);
+      playTone(1046.5, 0.3, 'sine', 0.28, 0.18);
+    },
+    wrong() {
+      playTone(260, 0.14, 'triangle', 0, 0.1);
+      playTone(210, 0.18, 'triangle', 0.12, 0.09);
+    },
+    win() {
+      [523, 587, 659, 784, 880, 1046].forEach((n, idx) => playTone(n, 0.25, 'triangle', idx * 0.1, 0.2));
+    }
+  };
+
+  function speakText(text) {
+    if (!soundEnabled || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'zh-CN';
+      utter.rate = 0.98;
+      utter.pitch = 1.15;
+      window.speechSynthesis.speak(utter);
+    } catch (_) {}
+  }
+
+  const appShell = document.getElementById('appShell');
+  const boardRowsEl = document.getElementById('boardRows');
+  const trayGridEl = document.getElementById('trayGrid');
+  const progressTextEl = document.getElementById('progressText');
+  const starCountEl = document.getElementById('starCount');
+  const remainingTipEl = document.getElementById('remainingTip');
+  const modeBtn = document.getElementById('modeBtn');
+  const modeTipEl = document.getElementById('modeTip');
+  const hintBtn = document.getElementById('hintBtn');
+  const shuffleBtn = document.getElementById('shuffleBtn');
+  const sizeBtn = document.getElementById('sizeBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const fullBtn = document.getElementById('fullBtn');
+  const toastEl = document.getElementById('toast');
+  const winModal = document.getElementById('winModal');
+  const playAgainBtn = document.getElementById('playAgainBtn');
+
+  let stars = 0;
+  let sequentialMode = false;
+  let pieces = [];
+  let board = [];
+  let selectedPieceId = null;
+  let toastTimer = null;
+
+  const SIZE_OPTIONS = [
+    { cls: 'size-md', label: '适中' },
+    { cls: 'size-sm', label: '小巧' },
+    { cls: 'size-lg', label: '稍大' }
+  ];
+  let sizeIdx = 0;
+
+  function addStars(n = 1) {
+    stars += n;
+    starCountEl.textContent = stars;
+    if (window.KidsCommon) {
+      window.KidsCommon.addStars(n);
+    }
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function shuffleArray(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function initGame() {
+    cleanupDrag();
+    selectedPieceId = null;
+    winModal.classList.remove('open');
+    stopConfetti();
+
+    const rawPieces = [];
+    for (const item of ITEMS_DATA) {
+      rawPieces.push({
+        id: `num-${item.val}`,
+        kind: 'num',
+        val: item.val,
+        location: 'tray',
+        html: createNumberSVG(item.val, item.numColor, item.numStroke)
+      });
+      rawPieces.push({
+        id: `animal-${item.val}`,
+        kind: 'animal',
+        val: item.val,
+        location: 'tray',
+        html: createAnimalsClusterHTML(item.val, item.animalType)
+      });
+      rawPieces.push({
+        id: `hand-${item.val}`,
+        kind: 'hand',
+        val: item.val,
+        location: 'tray',
+        html: createHandClusterHTML(item.val)
+      });
+    }
+
+    pieces = shuffleArray(rawPieces);
+    board = Array.from({ length: 7 }, () => ({
+      num: null,
+      animal: null,
+      hand: null,
+      locked: false
+    }));
+
+    renderAll();
+  }
+
+  function getPiece(id) {
+    return pieces.find(p => p.id === id);
+  }
+
+  function createPieceElement(piece, inTray = false) {
+    const wrap = document.createElement('div');
+    const isLocked = piece.location !== 'tray' && board[piece.location.row].locked;
+
+    wrap.className = `piece-wrap ${inTray ? `tray-item-${piece.kind}` : ''} ${selectedPieceId === piece.id ? 'selected' : ''} ${isLocked ? 'locked' : ''}`;
+    wrap.dataset.pieceId = piece.id;
+
+    const card = document.createElement('div');
+    card.className = `piece-card shape-${piece.kind}`;
+    card.innerHTML = piece.html;
+    wrap.appendChild(card);
+
+    if (!isLocked) {
+      wrap.addEventListener('pointerdown', (e) => handlePiecePointerDown(e, piece.id));
+    }
+
+    return wrap;
+  }
+
+  function renderAll() {
+    renderBoard();
+    renderTray();
+    updateStatus();
+  }
+
+  function renderBoard() {
+    boardRowsEl.innerHTML = '';
+    const selectedPiece = selectedPieceId ? getPiece(selectedPieceId) : null;
+
+    board.forEach((rowObj, rowIdx) => {
+      const rowEl = document.createElement('div');
+      rowEl.className = `puzzle-row ${rowObj.locked ? 'completed' : ''}`;
+      rowEl.dataset.row = rowIdx;
+
+      const badge = document.createElement('div');
+      badge.className = 'row-badge';
+      badge.textContent = rowObj.locked ? '✓' : (sequentialMode ? (rowIdx + 1) : '⭐');
+      rowEl.appendChild(badge);
+
+      const track = document.createElement('div');
+      track.className = 'slots-track';
+
+      const cols = [
+        { kind: 'num', label: sequentialMode ? `数字 ${rowIdx + 1}` : '数字', cls: 'col-num', shape: 'shape-num' },
+        { kind: 'animal', label: sequentialMode ? `${rowIdx + 1}只动物` : '小动物', cls: 'col-animal', shape: 'shape-animal' },
+        { kind: 'hand', label: sequentialMode ? `${rowIdx + 1}根手指` : '手势', cls: 'col-hand', shape: 'shape-hand' }
+      ];
+
+      cols.forEach(col => {
+        const slotWrap = document.createElement('div');
+        const canAcceptSelected = selectedPiece && selectedPiece.kind === col.kind && !rowObj.locked && !rowObj[col.kind];
+        slotWrap.className = `slot-wrap ${col.cls} ${canAcceptSelected ? 'highlight-target' : ''}`;
+        slotWrap.dataset.row = rowIdx;
+        slotWrap.dataset.kind = col.kind;
+
+        const slotInner = document.createElement('div');
+        slotInner.className = `slot-inner ${col.shape}`;
+
+        const pieceId = rowObj[col.kind];
+        if (pieceId) {
+          slotInner.appendChild(createPieceElement(getPiece(pieceId), false));
+        } else {
+          const ph = document.createElement('span');
+          ph.className = 'slot-placeholder';
+          ph.textContent = col.label;
+          slotInner.appendChild(ph);
+        }
+
+        slotInner.addEventListener('click', () => {
+          if (rowObj.locked || !selectedPieceId) return;
+          const sp = getPiece(selectedPieceId);
+          if (sp && sp.kind === col.kind) {
+            placePiece(sp.id, rowIdx, col.kind);
+          } else if (sp) {
+            showToast(`要放到对应的【${col.kind === 'num' ? '数字' : col.kind === 'animal' ? '小动物' : '手势'}】位置哦！`);
+            SFX.wrong();
+          }
+        });
+
+        slotWrap.appendChild(slotInner);
+        track.appendChild(slotWrap);
+      });
+
+      rowEl.appendChild(track);
+      boardRowsEl.appendChild(rowEl);
+    });
+  }
+
+  function renderTray() {
+    trayGridEl.innerHTML = '';
+    const trayPieces = pieces.filter(p => p.location === 'tray');
+    trayPieces.forEach(piece => {
+      trayGridEl.appendChild(createPieceElement(piece, true));
+    });
+    remainingTipEl.textContent = `剩余 ${trayPieces.length} 张`;
+  }
+
+  function updateStatus() {
+    const doneCount = board.filter(r => r.locked).length;
+    progressTextEl.textContent = `已完成 ${doneCount} / 7`;
+  }
+
+  function removeFromCurrentLocation(piece) {
+    if (piece.location !== 'tray') {
+      const { row, kind } = piece.location;
+      if (board[row][kind] === piece.id) {
+        board[row][kind] = null;
+      }
+      piece.location = 'tray';
+    }
+  }
+
+  function returnPieceToTray(pieceId) {
+    const piece = getPiece(pieceId);
+    if (!piece || piece.location === 'tray') return;
+    if (board[piece.location.row].locked) return;
+    removeFromCurrentLocation(piece);
+    selectedPieceId = null;
+    SFX.snap();
+    renderAll();
+  }
+
+  function placePiece(pieceId, targetRow, targetKind) {
+    const piece = getPiece(pieceId);
+    if (!piece || board[targetRow].locked) return;
+    if (piece.kind !== targetKind) {
+      showToast('形状不对哦，请放进相同形状的格子里！');
+      SFX.wrong();
+      return;
+    }
+
+    if (piece.location !== 'tray' && piece.location.row === targetRow && piece.location.kind === targetKind) {
+      selectedPieceId = null;
+      renderAll();
+      return;
+    }
+
+    const existingId = board[targetRow][targetKind];
+    const oldLoc = piece.location;
+
+    removeFromCurrentLocation(piece);
+
+    if (existingId) {
+      const existingPiece = getPiece(existingId);
+      if (oldLoc !== 'tray') {
+        existingPiece.location = { row: oldLoc.row, kind: oldLoc.kind };
+        board[oldLoc.row][oldLoc.kind] = existingId;
+      } else {
+        existingPiece.location = 'tray';
+      }
+    }
+
+    board[targetRow][targetKind] = piece.id;
+    piece.location = { row: targetRow, kind: targetKind };
+    selectedPieceId = null;
+    SFX.snap();
+
+    renderAll();
+    checkRow(targetRow);
+  }
+
+  function checkRow(rowIdx) {
+    const rowObj = board[rowIdx];
+    if (!rowObj.num || !rowObj.animal || !rowObj.hand) return;
+
+    const pNum = getPiece(rowObj.num);
+    const pAni = getPiece(rowObj.animal);
+    const pHand = getPiece(rowObj.hand);
+
+    const sameVal = (pNum.val === pAni.val) && (pAni.val === pHand.val);
+    const seqOk = !sequentialMode || (pNum.val === rowIdx + 1);
+
+    if (sameVal && seqOk) {
+      rowObj.locked = true;
+      addStars(1);
+      SFX.match();
+      const item = ITEMS_DATA.find(x => x.val === pNum.val);
+      showToast(`太棒了！${item.val} 和 ${item.val} 只${item.animalName}配对成功！⭐`);
+      speakText(`${item.val}，${item.val}只${item.animalName}`);
+      renderAll();
+
+      if (board.every(r => r.locked)) {
+        setTimeout(() => {
+          SFX.win();
+          startConfetti();
+          winModal.classList.add('open');
+          speakText('太厉害了！全部拼好啦！');
+        }, 450);
+      }
+    } else {
+      SFX.wrong();
+      const rowEl = boardRowsEl.querySelector(`.puzzle-row[data-row="${rowIdx}"]`);
+      if (rowEl) {
+        rowEl.classList.remove('wrong-shake');
+        void rowEl.offsetWidth;
+        rowEl.classList.add('wrong-shake');
+      }
+      if (!sameVal) {
+        showToast('再数一数哦，这三个的数量还不一样呢~');
+      } else if (!seqOk) {
+        showToast(`这一排要拼数字 ${rowIdx + 1} 哦！`);
+      }
+    }
+  }
+
+  let dragState = null;
+
+  function clearDropHighlights() {
+    document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  }
+
+  function cleanupDrag() {
+    window.removeEventListener('pointermove', handlePointerMove);
+    window.removeEventListener('pointerup', handlePointerUp);
+    window.removeEventListener('pointercancel', handlePointerUp);
+    if (dragState) {
+      if (dragState.ghost) dragState.ghost.remove();
+      if (dragState.sourceEl) dragState.sourceEl.style.opacity = '';
+      dragState = null;
+    }
+    clearDropHighlights();
+  }
+
+  window.addEventListener('blur', cleanupDrag);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cleanupDrag();
+  });
+
+  function handlePiecePointerDown(e, pieceId) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (dragState) return;
+    e.preventDefault();
+    ensureAudio();
+
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+
+    dragState = {
+      pointerId: e.pointerId,
+      pieceId,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      width: rect.width,
+      height: rect.height,
+      dragging: false,
+      ghost: null,
+      sourceEl: el
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+  }
+
+  function handlePointerMove(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+
+    if (!dragState.dragging && Math.hypot(dx, dy) > 8) {
+      dragState.dragging = true;
+      selectedPieceId = null;
+      SFX.pick();
+
+      const ghost = dragState.sourceEl.cloneNode(true);
+      ghost.classList.add('drag-ghost');
+      ghost.classList.remove('selected');
+      ghost.style.width = `${dragState.width}px`;
+      ghost.style.height = `${dragState.height}px`;
+      document.body.appendChild(ghost);
+      dragState.ghost = ghost;
+      dragState.sourceEl.style.opacity = '0.28';
+    }
+
+    if (dragState.dragging && dragState.ghost) {
+      e.preventDefault();
+      dragState.ghost.style.left = `${e.clientX - dragState.offsetX}px`;
+      dragState.ghost.style.top = `${e.clientY - dragState.offsetY}px`;
+      highlightDropTarget(e.clientX, e.clientY, getPiece(dragState.pieceId).kind);
+    }
+  }
+
+  function findDropTarget(x, y) {
+    const el = document.elementFromPoint(x, y);
+    if (!el) return null;
+    const slot = el.closest('.slot-wrap');
+    if (slot) {
+      return { type: 'slot', el: slot, row: Number(slot.dataset.row), kind: slot.dataset.kind };
+    }
+    const tray = el.closest('#trayGrid');
+    if (tray) {
+      return { type: 'tray', el: tray };
+    }
+    return null;
+  }
+
+  function highlightDropTarget(x, y, pieceKind) {
+    clearDropHighlights();
+    const target = findDropTarget(x, y);
+    if (!target) return;
+    if (target.type === 'slot') {
+      if (!board[target.row].locked && target.kind === pieceKind) {
+        target.el.classList.add('drag-over');
+      }
+    } else if (target.type === 'tray') {
+      target.el.classList.add('drag-over');
+    }
+  }
+
+  function handlePointerUp(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const { pieceId, dragging } = dragState;
+    cleanupDrag();
+
+    if (e.type === 'pointerup' && dragging) {
+      const target = findDropTarget(e.clientX, e.clientY);
+      if (target && target.type === 'slot') {
+        placePiece(pieceId, target.row, target.kind);
+      } else if (target && target.type === 'tray') {
+        returnPieceToTray(pieceId);
+      }
+    } else if (e.type === 'pointerup') {
+      handlePieceTap(pieceId);
+    }
+  }
+
+  function handlePieceTap(pieceId) {
+    const tapped = getPiece(pieceId);
+    if (!tapped) return;
+
+    if (selectedPieceId) {
+      if (selectedPieceId === pieceId) {
+        if (tapped.location !== 'tray') {
+          returnPieceToTray(pieceId);
+        } else {
+          selectedPieceId = null;
+          renderAll();
+        }
+        return;
+      }
+
+      const selected = getPiece(selectedPieceId);
+      if (tapped.location !== 'tray' && selected.kind === tapped.kind && !board[tapped.location.row].locked) {
+        placePiece(selected.id, tapped.location.row, tapped.location.kind);
+        return;
+      }
+    }
+
+    selectedPieceId = pieceId;
+    SFX.pick();
+    renderAll();
+  }
+
+  trayGridEl.addEventListener('click', (e) => {
+    if (e.target === trayGridEl && selectedPieceId) {
+      const sp = getPiece(selectedPieceId);
+      if (sp && sp.location !== 'tray') {
+        returnPieceToTray(sp.id);
+      } else {
+        selectedPieceId = null;
+        renderAll();
+      }
+    }
+  });
+
+  shuffleBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    initGame();
+    showToast('已经重新打乱啦，开始拼吧！');
+  });
+
+  playAgainBtn.addEventListener('click', () => {
+    SFX.pick();
+    initGame();
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊 声音' : '🔇 静音';
+    soundBtn.classList.toggle('on', soundEnabled);
+    soundBtn.classList.toggle('muted', !soundEnabled);
+    if (!soundEnabled && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    } else if (soundEnabled) {
+      SFX.pick();
+    }
+  });
+
+  modeBtn.addEventListener('click', () => {
+    sequentialMode = !sequentialMode;
+    modeBtn.textContent = sequentialMode ? '🔢 1→7顺序' : '🔀 自由配对';
+    modeTipEl.textContent = sequentialMode ? '请按 1 到 7 的顺序拼好' : '任意顺序配对即可';
+    initGame();
+    showToast(sequentialMode ? '已切换到 1→7 顺序模式' : '已切换到自由配对模式');
+  });
+
+  sizeBtn.addEventListener('click', () => {
+    sizeIdx = (sizeIdx + 1) % SIZE_OPTIONS.length;
+    SIZE_OPTIONS.forEach(opt => appShell.classList.remove(opt.cls));
+    const current = SIZE_OPTIONS[sizeIdx];
+    appShell.classList.add(current.cls);
+    sizeBtn.textContent = `📐 ${current.label}`;
+    SFX.pick();
+  });
+
+  fullBtn.addEventListener('click', () => {
+    SFX.pick();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    fullBtn.textContent = document.fullscreenElement ? '⛶ 退出' : '⛶ 全屏';
+  });
+
+  hintBtn.addEventListener('click', () => {
+    ensureAudio();
+    let targetRowIdx = board.findIndex(r => !r.locked && (r.num || r.animal || r.hand));
+    if (targetRowIdx === -1) {
+      targetRowIdx = board.findIndex(r => !r.locked);
+    }
+    if (targetRowIdx === -1) return;
+
+    const rowObj = board[targetRowIdx];
+    let targetVal = sequentialMode ? (targetRowIdx + 1) : null;
+
+    if (!targetVal) {
+      const existingId = rowObj.num || rowObj.animal || rowObj.hand;
+      if (existingId) {
+        targetVal = getPiece(existingId).val;
+      } else {
+        const unusedNum = pieces.find(p => p.kind === 'num' && p.location === 'tray');
+        targetVal = unusedNum ? unusedNum.val : 1;
+      }
+    }
+
+    const kinds = ['num', 'animal', 'hand'];
+    for (const k of kinds) {
+      const currentId = rowObj[k];
+      if (!currentId || getPiece(currentId).val !== targetVal) {
+        const rightPiece = pieces.find(p => p.kind === k && p.val === targetVal);
+        if (rightPiece) {
+          if (rightPiece.location !== 'tray' && board[rightPiece.location.row].locked) {
+            continue;
+          }
+          placePiece(rightPiece.id, targetRowIdx, k);
+          showToast(`小提示：帮你放好了数字 ${targetVal} 的一张卡片！`);
+          return;
+        }
+      }
+    }
+  });
+
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const ctx = confettiCanvas.getContext('2d');
+  let confettiParticles = [];
+  let confettiAnimId = null;
+
+  function resizeCanvas() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function startConfetti() {
+    const colors = ['#FF9F43', '#2ECC71', '#54A0FF', '#F1C40F', '#FF6B6B', '#9B59B6'];
+    confettiParticles = Array.from({ length: 120 }, () => ({
+      x: Math.random() * confettiCanvas.width,
+      y: Math.random() * -confettiCanvas.height,
+      w: 8 + Math.random() * 8,
+      h: 5 + Math.random() * 6,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vy: 2.5 + Math.random() * 4,
+      vx: (Math.random() - 0.5) * 3,
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.2
+    }));
+    loopConfetti();
+  }
+
+  function loopConfetti() {
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    confettiParticles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vRot;
+      if (p.y > confettiCanvas.height + 20) {
+        p.y = -20;
+        p.x = Math.random() * confettiCanvas.width;
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    confettiAnimId = requestAnimationFrame(loopConfetti);
+  }
+
+  function stopConfetti() {
+    if (confettiAnimId) {
+      cancelAnimationFrame(confettiAnimId);
+      confettiAnimId = null;
+    }
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  }
+
+  initGame();
+})();
+</script>
+<script src="../../common/common.js"></script>
+</body>
+</html>

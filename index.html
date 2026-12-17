@@ -205,9 +205,10 @@
     </div>
   </div>
 
-  <!-- 兜底索引脚本（即使离线/file协议也能加载） -->
+  <!-- 兜底索引脚本 -->
   <script src="./games-data.js" onerror="window.__NO_GAMES_DATA_JS = true;"></script>
   <script>
+    const GH_CACHE_KEY = 'kids_gh_auto_index_v1';
     let allGames = [];
     let currentAge = localStorage.getItem('kids_selected_age') || 'all';
 
@@ -243,6 +244,133 @@
       `).join('');
     }
 
+    function parseGameMeta(html, gamePath, age) {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const rawName = decodeURIComponent(gamePath.split('/').pop().replace(/\.html$/i, ''));
+      const title = (doc.querySelector('title')?.textContent || '').trim() || rawName;
+      const icon = (doc.querySelector('meta[name="game-icon"]')?.getAttribute('content') || '').trim() || '🎮';
+      const desc = (doc.querySelector('meta[name="game-desc"]')?.getAttribute('content') || '').trim();
+      return { age, title, icon, desc, path: gamePath };
+    }
+
+    async function fetchGameMetaList(entries) {
+      const list = await Promise.all(
+        entries.map(async ({ age, path }) => {
+          try {
+            const res = await fetch('./' + encodeURI(path) + '?t=' + Date.now());
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const html = await res.text();
+            return parseGameMeta(html, path, age);
+          } catch (e) {
+            const rawName = decodeURIComponent(path.split('/').pop().replace(/\.html$/i, ''));
+            return { age, title: rawName, icon: '🎮', desc: '', path };
+          }
+        })
+      );
+      return list.sort((a, b) => a.age - b.age || a.path.localeCompare(b.path));
+    }
+
+    // 兜底方案 3：如果是 GitHub Pages，直接调用 GitHub 公开目录接口扫描 games/age-*
+    async function loadFromGitHubApi() {
+      const hostMatch = location.hostname.match(/^([^.]+)\.github\.io$/i);
+      if (!hostMatch) return null;
+
+      let staleCache = null;
+      try {
+        const raw = localStorage.getItem(GH_CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          staleCache = parsed.games || null;
+          if (Date.now() - parsed.time < 15000 && Array.isArray(staleCache)) {
+            return staleCache;
+          }
+        }
+      } catch (e) {}
+
+      const owner = hostMatch[1];
+      const segments = location.pathname.split('/').filter(Boolean);
+      if (segments.length && segments[segments.length - 1].toLowerCase() === 'index.html') {
+        segments.pop();
+      }
+
+      const candidates = [];
+      if (segments.length > 0) {
+        candidates.push({ repo: segments[0], subPrefix: segments.slice(1).join('/') });
+      }
+      const userRepo = `${owner}.github.io`;
+      if (!candidates.some(c => c.repo.toLowerCase() === userRepo.toLowerCase())) {
+        candidates.push({ repo: userRepo, subPrefix: segments.join('/') });
+      }
+
+      for (const cand of candidates) {
+        try {
+          const apiRes = await fetch(`https://api.github.com/repos/${owner}/${cand.repo}/git/trees/HEAD?recursive=1`);
+          if (!apiRes.ok) continue;
+          const data = await apiRes.json();
+          const prefix = cand.subPrefix ? cand.subPrefix + '/' : '';
+          const matched = [];
+
+          for (const item of (data.tree || [])) {
+            if (item.type !== 'blob') continue;
+            if (prefix && !item.path.startsWith(prefix)) continue;
+            const rel = prefix ? item.path.slice(prefix.length) : item.path;
+            const m = rel.match(/^games\/age-(\d+)\/.+\.html$/i);
+            if (m) {
+              matched.push({ age: parseInt(m[1], 10), path: rel });
+            }
+          }
+
+          if (matched.length > 0) {
+            const games = await fetchGameMetaList(matched);
+            try {
+              localStorage.setItem(GH_CACHE_KEY, JSON.stringify({ time: Date.now(), games }));
+            } catch (e) {}
+            return games;
+          }
+        } catch (e) {}
+      }
+
+      return staleCache;
+    }
+
+    // 兜底方案 4：如果是本地开发服务器（Live Server / Python / serve），自动读取目录列表
+    async function loadFromLocalListing() {
+      if (location.protocol === 'file:' || /\.github\.io$/i.test(location.hostname)) {
+        return null;
+      }
+
+      const ages = [2, 3, 4, 5, 6];
+      const matched = [];
+
+      await Promise.all(
+        ages.map(async (age) => {
+          try {
+            const res = await fetch(`./games/age-${age}/`);
+            if (!res.ok) return;
+            const ct = res.headers.get('content-type') || '';
+            if (!ct.includes('text/html')) return;
+
+            const html = await res.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const seen = new Set();
+
+            doc.querySelectorAll('a[href]').forEach(a => {
+              const href = a.getAttribute('href') || '';
+              if (!/\.html($|\?)/i.test(href)) return;
+              const clean = href.split('?')[0].split('#')[0];
+              const fileName = clean.split('/').filter(Boolean).pop();
+              if (!fileName || seen.has(fileName)) return;
+              seen.add(fileName);
+              matched.push({ age, path: `games/age-${age}/${decodeURIComponent(fileName)}` });
+            });
+          } catch (e) {}
+        })
+      );
+
+      if (matched.length === 0) return null;
+      return fetchGameMetaList(matched);
+    }
+
     document.getElementById('ageTabs').addEventListener('click', (e) => {
       const btn = e.target.closest('.age-tab');
       if (!btn) return;
@@ -256,30 +384,52 @@
       updateStars();
       renderTabs();
 
+      let lastErr = '';
+
+      // 1. 尝试读取 games.json
       try {
         const res = await fetch('./games.json?t=' + Date.now());
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         allGames = data.games || [];
         renderGames();
+        return;
       } catch (err) {
-        // 如果 fetch 失败（例如双击本地打开或网络异常），尝试读取 games-data.js
-        if (window.GAMES_DATA && Array.isArray(window.GAMES_DATA.games)) {
-          allGames = window.GAMES_DATA.games;
-          renderGames();
-          return;
-        }
-
-        document.getElementById('gameGrid').innerHTML = `
-          <div class="empty-box">
-            暂未找到索引文件（<code>games.json</code> / <code>games-data.js</code>）。<br>
-            请检查：1）GitHub 仓库 <b>Settings → Pages → Source</b> 是否已设为 <b>GitHub Actions</b>；<br>
-            2）GitHub <b>Actions</b> 页面最近一次构建是否已变绿完成；<br>
-            3）本地预览需先运行 <code>node scripts/build-index.mjs</code>。
-            <div class="err-detail">错误原因：${err.message}</div>
-          </div>
-        `;
+        lastErr = err.message;
       }
+
+      // 2. 尝试读取 games-data.js
+      if (window.GAMES_DATA && Array.isArray(window.GAMES_DATA.games)) {
+        allGames = window.GAMES_DATA.games;
+        renderGames();
+        return;
+      }
+
+      // 3. GitHub Pages 线上自动扫描仓库兜底
+      const ghGames = await loadFromGitHubApi();
+      if (ghGames && ghGames.length > 0) {
+        allGames = ghGames;
+        renderGames();
+        return;
+      }
+
+      // 4. 本地静态服务器目录扫描兜底
+      const localGames = await loadFromLocalListing();
+      if (localGames && localGames.length > 0) {
+        allGames = localGames;
+        renderGames();
+        return;
+      }
+
+      // 5. 全失败时给出明确提示
+      document.getElementById('gameGrid').innerHTML = `
+        <div class="empty-box">
+          暂未找到索引文件（<code>games.json</code> / <code>games-data.js</code>）。<br>
+          如果是公开的 GitHub Pages，请确认仓库为 <b>Public</b> 且游戏放在 <code>games/age-2/</code> 等目录下；<br>
+          或运行 <code>node scripts/build-index.mjs</code> 生成索引后推送。
+          <div class="err-detail">错误原因：${lastErr || '未检测到游戏文件'}</div>
+        </div>
+      `;
     }
 
     window.addEventListener('pageshow', updateStars);

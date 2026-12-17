@@ -14,7 +14,6 @@
       -webkit-user-select: none;
     }
 
-    /* 允许搜索框在手机/iPad 上正常点击输入 */
     input, textarea {
       user-select: text;
       -webkit-user-select: text;
@@ -252,6 +251,18 @@
       border-radius: 999px;
     }
 
+    .new-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: #FF6B6B;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
     .game-icon {
       font-size: 76px;
       line-height: 1.1;
@@ -310,7 +321,7 @@
           class="site-logo"
           src="./logo.jpg"
           alt="宝宝益智乐园"
-          onerror="this.style.display='none';document.getElementById('logoFallback').style.display='flex';"
+          onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='./BearBoxLOGO.jpg';}else{this.style.display='none';document.getElementById('logoFallback').style.display='flex';}"
         />
         <span class="logo-fallback" id="logoFallback">🎈</span>
         <div class="title-wrap">
@@ -327,7 +338,7 @@
         type="search"
         id="searchInput"
         class="search-input"
-        placeholder="搜索中文游戏名称（如：奶茶、配对、颜色）"
+        placeholder="搜索中文游戏名称（如：奶茶、拼图、颜色）"
         enterkeyhint="search"
         autocomplete="off"
       />
@@ -350,7 +361,7 @@
 
   <script src="./games-data.js" onerror="window.__NO_GAMES_DATA_JS = true;"></script>
   <script>
-    const GH_CACHE_KEY = 'kids_gh_auto_index_v1';
+    const GH_CACHE_KEY = 'kids_gh_auto_index_v2';
     let allGames = [];
     let currentAge = localStorage.getItem('kids_selected_age') || 'all';
     let searchQuery = '';
@@ -375,6 +386,15 @@
     function renderTabs() {
       document.querySelectorAll('.age-tab').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.age === currentAge);
+      });
+    }
+
+    // 按新增时间倒序（最近新增的排在最前面）
+    function sortGamesLatestFirst(list) {
+      return [...list].sort((a, b) => {
+        const diff = (b.addedAt || 0) - (a.addedAt || 0);
+        if (diff !== 0) return diff;
+        return 0;
       });
     }
 
@@ -415,8 +435,14 @@
         return;
       }
 
+      // 找出最大时间戳，给最新一批游戏显示“最新”角标（若所有游戏时间戳各不相同，则标出最新的1个）
+      const maxAddedAt = Math.max(...allGames.map(g => g.addedAt || 0));
+      const minAddedAt = Math.min(...allGames.map(g => g.addedAt || 0));
+      const showNewTag = maxAddedAt > 0 && maxAddedAt > minAddedAt;
+
       grid.innerHTML = list.map(game => `
         <a class="game-card" href="${encodeURI(game.path)}">
+          ${showNewTag && game.addedAt === maxAddedAt ? '<span class="new-badge">最新</span>' : ''}
           <span class="age-badge">${escapeHtml(game.age)}岁</span>
           <div class="game-icon">${escapeHtml(game.icon || '🎮')}</div>
           <div class="game-title">${escapeHtml(game.title)}</div>
@@ -459,13 +485,13 @@
       searchInput.focus();
     });
 
-    function parseGameMeta(html, gamePath, age) {
+    function parseGameMeta(html, gamePath, age, addedAt = 0) {
       const doc = new DOMParser().parseFromString(html, 'text/html');
       const rawName = decodeURIComponent(gamePath.split('/').pop().replace(/\.html$/i, ''));
       const title = (doc.querySelector('title')?.textContent || '').trim() || rawName;
       const icon = (doc.querySelector('meta[name="game-icon"]')?.getAttribute('content') || '').trim() || '🎮';
       const desc = (doc.querySelector('meta[name="game-desc"]')?.getAttribute('content') || '').trim();
-      return { age, title, icon, desc, path: gamePath };
+      return { age, title, icon, desc, path: gamePath, addedAt };
     }
 
     async function fetchGameMetaList(entries) {
@@ -474,15 +500,17 @@
           try {
             const res = await fetch('./' + encodeURI(path) + '?t=' + Date.now());
             if (!res.ok) throw new Error('HTTP ' + res.status);
+            const lm = res.headers.get('last-modified');
+            const addedAt = lm ? new Date(lm).getTime() || 0 : 0;
             const html = await res.text();
-            return parseGameMeta(html, path, age);
+            return parseGameMeta(html, path, age, addedAt);
           } catch (e) {
             const rawName = decodeURIComponent(path.split('/').pop().replace(/\.html$/i, ''));
-            return { age, title: rawName, icon: '🎮', desc: '', path };
+            return { age, title: rawName, icon: '🎮', desc: '', path, addedAt: 0 };
           }
         })
       );
-      return list.sort((a, b) => a.age - b.age || a.path.localeCompare(b.path));
+      return sortGamesLatestFirst(list);
     }
 
     async function loadFromGitHubApi() {
@@ -603,7 +631,7 @@
         const res = await fetch('./games.json?t=' + Date.now());
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
-        allGames = data.games || [];
+        allGames = sortGamesLatestFirst(data.games || []);
         renderGames();
         return;
       } catch (err) {
@@ -611,21 +639,21 @@
       }
 
       if (window.GAMES_DATA && Array.isArray(window.GAMES_DATA.games)) {
-        allGames = window.GAMES_DATA.games;
+        allGames = sortGamesLatestFirst(window.GAMES_DATA.games);
         renderGames();
         return;
       }
 
       const ghGames = await loadFromGitHubApi();
       if (ghGames && ghGames.length > 0) {
-        allGames = ghGames;
+        allGames = sortGamesLatestFirst(ghGames);
         renderGames();
         return;
       }
 
       const localGames = await loadFromLocalListing();
       if (localGames && localGames.length > 0) {
-        allGames = localGames;
+        allGames = sortGamesLatestFirst(localGames);
         renderGames();
         return;
       }

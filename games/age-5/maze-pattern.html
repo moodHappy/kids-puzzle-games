@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>小兔迷宫与规律</title>
+  <meta name="game-icon" content="🧭" />
+  <meta name="game-desc" content="森林走迷宫与逻辑找规律" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #F5F0E1;
+      color: #5A4E3C;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    #app {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    /* 顶部切换栏 */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 52px;
+      flex-shrink: 0;
+      gap: 6px;
+    }
+
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 16px;
+      padding: 9px 14px;
+      font-size: 16px;
+      font-weight: 700;
+      background: #E6DEC8;
+      color: #5A4E3C;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s, background 0.2s;
+    }
+
+    .btn.active {
+      background: #FF9F43;
+      color: #FFF;
+      box-shadow: 0 4px 0 #D97D25;
+    }
+
+    .btn:active {
+      transform: scale(0.94);
+    }
+
+    .stars {
+      font-size: 24px;
+      font-weight: 800;
+      color: #E58E26;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    /* 主游戏舞台 */
+    .game-area {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .guide-tip {
+      font-size: clamp(15px, 3.8vw, 20px);
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 7px 18px;
+      border-radius: 999px;
+      color: #6B5C47;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(90, 78, 60, 0.08);
+    }
+
+    /* ===== 模式1：森林迷宫 ===== */
+    .maze-board {
+      width: 100%;
+      height: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .maze-grid {
+      width: min(88vw, 48vh, 380px);
+      height: min(88vw, 48vh, 380px);
+      background: #E8DFC5;
+      padding: 8px;
+      border-radius: 24px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      grid-template-rows: repeat(7, 1fr);
+      gap: 4px;
+      box-shadow: 0 12px 28px rgba(90, 78, 60, 0.14);
+      touch-action: none;
+    }
+
+    .maze-cell {
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(18px, 5vw, 30px);
+      line-height: 1;
+      position: relative;
+      transition: transform 0.12s, background 0.15s;
+    }
+
+    .maze-cell.wall {
+      background: #D5C8A8;
+    }
+
+    .maze-cell.path {
+      background: #FFFDF7;
+      cursor: pointer;
+    }
+
+    .maze-cell.visited::after {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #FAD7A0;
+      position: absolute;
+    }
+
+    .maze-cell.player {
+      background: #FFF3E0;
+      box-shadow: inset 0 0 0 2.5px #FF9F43;
+      z-index: 2;
+    }
+
+    .maze-cell.player.bump {
+      animation: shake 0.3s;
+    }
+
+    .maze-cell.goal {
+      background: #EAFAF1;
+      box-shadow: inset 0 0 0 2.5px #2ECC71;
+    }
+
+    /* 方向键盘 */
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      grid-template-rows: repeat(2, 50px);
+      gap: 8px;
+      justify-items: center;
+      align-items: center;
+      touch-action: manipulation;
+    }
+
+    .dpad-btn {
+      width: 56px;
+      height: 50px;
+      border: none;
+      border-radius: 16px;
+      background: #FF9F43;
+      color: #FFF;
+      font-size: 24px;
+      font-weight: 900;
+      box-shadow: 0 5px 0 #D97D25;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dpad-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #D97D25;
+    }
+
+    .dpad-up { grid-column: 2; grid-row: 1; }
+    .dpad-left { grid-column: 1; grid-row: 2; }
+    .dpad-down { grid-column: 2; grid-row: 2; }
+    .dpad-right { grid-column: 3; grid-row: 2; }
+
+    /* ===== 模式2：规律接龙 ===== */
+    .pattern-board {
+      width: 100%;
+      height: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      align-items: center;
+      gap: 14px;
+      touch-action: none;
+    }
+
+    .sequence-box {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 28px;
+      padding: 16px 10px;
+      box-shadow: 0 10px 24px rgba(90, 78, 60, 0.1);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(6px, 1.8vw, 14px);
+    }
+
+    .seq-slot {
+      width: min(13vw, 82px);
+      height: min(13vw, 82px);
+      background: #FFFFFF;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(26px, 7vw, 48px);
+      box-shadow: 0 5px 12px rgba(90, 78, 60, 0.1);
+      border: 3px solid transparent;
+      flex-shrink: 0;
+    }
+
+    .seq-slot.target {
+      background: #FFF9EE;
+      border: 3px dashed #FF9F43;
+      color: #FF9F43;
+      font-weight: 900;
+      transition: transform 0.18s, background 0.18s, border-color 0.18s;
+    }
+
+    .seq-slot.target.drag-over {
+      transform: scale(1.12);
+      background: #FFEED6;
+      border-style: solid;
+    }
+
+    .seq-slot.target.correct {
+      border: 3px solid #2ECC71;
+      background: #EAFAF1;
+      animation: pop 0.35s ease-out;
+    }
+
+    .seq-slot.target.wrong {
+      border-color: #FF6B6B;
+      animation: shake 0.4s;
+    }
+
+    .choices-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(12px, 4vw, 28px);
+      width: 100%;
+    }
+
+    .choice-card {
+      width: min(26vw, 150px);
+      height: min(26vw, 150px);
+      background: #FFFFFF;
+      border-radius: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 10px 24px rgba(90, 78, 60, 0.13);
+      border: 5px solid transparent;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s;
+    }
+
+    .choice-card:active {
+      cursor: grabbing;
+    }
+
+    .choice-card .emoji {
+      font-size: clamp(42px, 12vw, 76px);
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .choice-card .label {
+      margin-top: 6px;
+      font-size: clamp(14px, 3.6vw, 20px);
+      font-weight: 800;
+      color: #5A4E3C;
+      pointer-events: none;
+    }
+
+    .choice-card.dragging-clone {
+      position: fixed;
+      left: 0;
+      top: 0;
+      margin: 0;
+      z-index: 1000;
+      pointer-events: none;
+      transition: none !important;
+      animation: none !important;
+      border-color: #FF9F43;
+      box-shadow: 0 20px 40px rgba(90, 78, 60, 0.28);
+    }
+
+    /* 过关庆祝动画 */
+    .celebrate {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 150px;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 999;
+    }
+
+    .celebrate.show {
+      opacity: 1;
+      transform: scale(1.2);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.75); }
+      60% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    .pop {
+      animation: pop 0.35s ease-out;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="top-bar">
+      <div class="mode-switch">
+        <button class="btn active" id="btnMaze" onclick="switchMode('maze')">森林迷宫</button>
+        <button class="btn" id="btnPattern" onclick="switchMode('pattern')">找规律</button>
+      </div>
+      <div class="stars">⭐ <span id="starCount">0</span></div>
+    </div>
+
+    <div class="game-area">
+      <!-- 模式1：森林迷宫 -->
+      <div class="maze-board" id="mazeBoard">
+        <div class="guide-tip">帮小兔 🐰 绕过树林找到胡萝卜 🥕</div>
+        <div class="maze-grid" id="mazeGrid"></div>
+        <div class="dpad">
+          <button class="dpad-btn dpad-up" onclick="movePlayer(-1, 0)" aria-label="向上">⬆️</button>
+          <button class="dpad-btn dpad-left" onclick="movePlayer(0, -1)" aria-label="向左">⬅️</button>
+          <button class="dpad-btn dpad-down" onclick="movePlayer(1, 0)" aria-label="向下">⬇️</button>
+          <button class="dpad-btn dpad-right" onclick="movePlayer(0, 1)" aria-label="向右">➡️</button>
+        </div>
+      </div>
+
+      <!-- 模式2：规律接龙 -->
+      <div class="pattern-board hidden" id="patternBoard">
+        <div class="guide-tip" onclick="speak('看看前面是怎么排队的，问号里应该放谁呢')">
+          🔊 看看怎么排队的，把正确的拖进 <b>？</b> 里
+        </div>
+        <div class="sequence-box" id="sequenceBox"></div>
+        <div class="choices-row" id="choicesRow"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="celebrate" id="celebrate">🎉</div>
+
+  <script>
+    const MAZE_SIZE = 7;
+    const WALL_ICONS = ['🌲', '🪨', '🌳'];
+
+    const PATTERN_POOLS = [
+      [
+        { emoji: '🍎', name: '苹果' },
+        { emoji: '🍌', name: '香蕉' },
+        { emoji: '🍇', name: '葡萄' },
+        { emoji: '🍓', name: '草莓' }
+      ],
+      [
+        { emoji: '🐶', name: '小狗' },
+        { emoji: '🐱', name: '小猫' },
+        { emoji: '🐼', name: '熊猫' },
+        { emoji: '🐸', name: '青蛙' }
+      ],
+      [
+        { emoji: '🚗', name: '汽车' },
+        { emoji: '🚌', name: '巴士' },
+        { emoji: '✈️', name: '飞机' },
+        { emoji: '🚂', name: '火车' }
+      ],
+      [
+        { emoji: '⭐', name: '星星' },
+        { emoji: '🌞', name: '太阳' },
+        { emoji: '🌙', name: '月亮' },
+        { emoji: '☁️', name: '白云' }
+      ],
+      [
+        { emoji: '🔴', name: '红色' },
+        { emoji: '🟡', name: '黄色' },
+        { emoji: '🔵', name: '蓝色' },
+        { emoji: '🟢', name: '绿色' }
+      ]
+    ];
+
+    let stars = 0;
+    let currentMode = 'maze';
+    let audioCtx = null;
+    let nextRoundTimer = null;
+    let activeDrag = null;
+
+    // 迷宫状态
+    let mazeState = {
+      grid: [],
+      walls: [],
+      visited: [],
+      berry: null,
+      player: { r: 0, c: 0 },
+      locked: false
+    };
+
+    // 找规律状态
+    let patternState = {
+      answer: null,
+      locked: false
+    };
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'zh-CN';
+      utter.rate = 0.94;
+      utter.pitch = 1.15;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function beep(freq = 520, duration = 0.12, type = 'sine') {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.14, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playSuccessSound() {
+      beep(523, 0.12);
+      setTimeout(() => beep(659, 0.12), 100);
+      setTimeout(() => beep(784, 0.25), 200);
+    }
+
+    function playWrongSound() {
+      beep(200, 0.14, 'triangle');
+    }
+
+    function addScore(n = 1) {
+      stars += n;
+      document.getElementById('starCount').textContent = stars;
+      if (window.KidsCommon) {
+        window.KidsCommon.addStars(n);
+      }
+    }
+
+    function showCelebrate() {
+      const el = document.getElementById('celebrate');
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 950);
+    }
+
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function clearRoundTimer() {
+      if (nextRoundTimer) {
+        clearTimeout(nextRoundTimer);
+        nextRoundTimer = null;
+      }
+    }
+
+    function cancelActiveDrag() {
+      if (!activeDrag) return;
+      if (activeDrag.clone && activeDrag.clone.parentNode) {
+        activeDrag.clone.remove();
+      }
+      if (activeDrag.card) {
+        activeDrag.card.style.opacity = '';
+      }
+      const target = document.getElementById('targetSlot');
+      if (target) target.classList.remove('drag-over');
+      activeDrag = null;
+    }
+
+    function switchMode(mode) {
+      clearRoundTimer();
+      cancelActiveDrag();
+      currentMode = mode;
+      document.getElementById('btnMaze').classList.toggle('active', mode === 'maze');
+      document.getElementById('btnPattern').classList.toggle('active', mode === 'pattern');
+      document.getElementById('mazeBoard').classList.toggle('hidden', mode !== 'maze');
+      document.getElementById('patternBoard').classList.toggle('hidden', mode !== 'pattern');
+
+      if (mode === 'maze') {
+        startMazeRound();
+      } else {
+        startPatternRound();
+      }
+    }
+
+    // ===== 模式1：森林迷宫 =====
+    function startMazeRound() {
+      clearRoundTimer();
+      mazeState.locked = false;
+      mazeState.player = { r: 0, c: 0 };
+
+      const grid = Array.from({ length: MAZE_SIZE }, () => Array(MAZE_SIZE).fill(1));
+      function carve(r, c) {
+        grid[r][c] = 0;
+        const dirs = shuffle([[0, 2], [0, -2], [2, 0], [-2, 0]]);
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < MAZE_SIZE && nc >= 0 && nc < MAZE_SIZE && grid[nr][nc] === 1) {
+            grid[r + dr / 2][c + dc / 2] = 0;
+            carve(nr, nc);
+          }
+        }
+      }
+      carve(0, 0);
+
+      mazeState.grid = grid;
+      mazeState.walls = grid.map(row =>
+        row.map(v => (v === 1 ? WALL_ICONS[Math.floor(Math.random() * WALL_ICONS.length)] : ''))
+      );
+      mazeState.visited = Array.from({ length: MAZE_SIZE }, () => Array(MAZE_SIZE).fill(false));
+      mazeState.visited[0][0] = true;
+
+      // 放一颗奖励小草莓在某个可走格子里
+      const pathCells = [];
+      for (let r = 0; r < MAZE_SIZE; r++) {
+        for (let c = 0; c < MAZE_SIZE; c++) {
+          if (grid[r][c] === 0 && !(r === 0 && c === 0) && !(r === MAZE_SIZE - 1 && c === MAZE_SIZE - 1)) {
+            pathCells.push({ r, c });
+          }
+        }
+      }
+      mazeState.berry = pathCells.length ? pathCells[Math.floor(Math.random() * pathCells.length)] : null;
+
+      renderMaze();
+    }
+
+    function renderMaze(bumpPlayer = false) {
+      const container = document.getElementById('mazeGrid');
+      container.innerHTML = '';
+
+      for (let r = 0; r < MAZE_SIZE; r++) {
+        for (let c = 0; c < MAZE_SIZE; c++) {
+          const cell = document.createElement('div');
+          const isWall = mazeState.grid[r][c] === 1;
+          const isPlayer = mazeState.player.r === r && mazeState.player.c === c;
+          const isGoal = r === MAZE_SIZE - 1 && c === MAZE_SIZE - 1;
+          const isBerry = mazeState.berry && mazeState.berry.r === r && mazeState.berry.c === c;
+
+          cell.className = 'maze-cell ' + (isWall ? 'wall' : 'path');
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+
+          if (isWall) {
+            cell.textContent = mazeState.walls[r][c];
+          } else {
+            if (isPlayer) {
+              cell.classList.add('player');
+              if (bumpPlayer) cell.classList.add('bump');
+              cell.textContent = '🐰';
+            } else if (isGoal) {
+              cell.classList.add('goal');
+              cell.textContent = '🥕';
+            } else if (isBerry) {
+              cell.textContent = '🍓';
+            } else if (mazeState.visited[r][c]) {
+              cell.classList.add('visited');
+            }
+          }
+
+          container.appendChild(cell);
+        }
+      }
+    }
+
+    function movePlayer(dr, dc) {
+      if (currentMode !== 'maze' || mazeState.locked) return;
+
+      const nr = mazeState.player.r + dr;
+      const nc = mazeState.player.c + dc;
+
+      if (nr < 0 || nr >= MAZE_SIZE || nc < 0 || nc >= MAZE_SIZE || mazeState.grid[nr][nc] === 1) {
+        playWrongSound();
+        renderMaze(true);
+        return;
+      }
+
+      mazeState.player = { r: nr, c: nc };
+      mazeState.visited[nr][nc] = true;
+
+      if (mazeState.berry && mazeState.berry.r === nr && mazeState.berry.c === nc) {
+        mazeState.berry = null;
+        beep(680, 0.14);
+        speak('吃到草莓啦');
+      } else {
+        beep(460, 0.06);
+      }
+
+      if (nr === MAZE_SIZE - 1 && nc === MAZE_SIZE - 1) {
+        mazeState.locked = true;
+        renderMaze();
+        addScore(1);
+        playSuccessSound();
+        speak('太棒了！小兔吃到胡萝卜啦！');
+        showCelebrate();
+        nextRoundTimer = setTimeout(startMazeRound, 1400);
+      } else {
+        renderMaze();
+      }
+    }
+
+    // 迷宫支持：滑动方向 + 点击旁边格子走
+    let mazeTouch = null;
+    const mazeGridEl = document.getElementById('mazeGrid');
+
+    mazeGridEl.addEventListener('pointerdown', (e) => {
+      if (mazeState.locked) return;
+      mazeTouch = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+
+    mazeGridEl.addEventListener('pointerup', (e) => {
+      if (!mazeTouch || e.pointerId !== mazeTouch.id) return;
+      const dx = e.clientX - mazeTouch.x;
+      const dy = e.clientY - mazeTouch.y;
+      mazeTouch = null;
+
+      if (Math.hypot(dx, dy) > 22) {
+        if (Math.abs(dx) > Math.abs(dy)) {
+          movePlayer(0, dx > 0 ? 1 : -1);
+        } else {
+          movePlayer(dy > 0 ? 1 : -1, 0);
+        }
+        return;
+      }
+
+      const cell = e.target.closest('.maze-cell');
+      if (!cell) return;
+      const tr = parseInt(cell.dataset.r, 10);
+      const tc = parseInt(cell.dataset.c, 10);
+      const { r, c } = mazeState.player;
+
+      if (tr === r && tc !== c) {
+        movePlayer(0, tc > c ? 1 : -1);
+      } else if (tc === c && tr !== r) {
+        movePlayer(tr > r ? 1 : -1, 0);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (currentMode !== 'maze') return;
+      if (e.key === 'ArrowUp') { e.preventDefault(); movePlayer(-1, 0); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); movePlayer(1, 0); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); movePlayer(0, -1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); movePlayer(0, 1); }
+    });
+
+    // ===== 模式2：规律接龙 =====
+    function startPatternRound() {
+      clearRoundTimer();
+      cancelActiveDrag();
+      patternState.locked = false;
+
+      const pool = shuffle(PATTERN_POOLS[Math.floor(Math.random() * PATTERN_POOLS.length)]);
+      const [A, B, C, D] = pool;
+
+      const templates = [
+        [A, B, A, B, A, B],
+        [A, A, B, A, A, B],
+        [A, B, B, A, B, B],
+        [A, B, C, A, B, C],
+        [A, A, B, B, A, A]
+      ];
+      const seq = templates[Math.floor(Math.random() * templates.length)];
+      // 5岁主要考最后一个空，偶尔考倒数第二个增加趣味
+      const blankIdx = Math.random() < 0.75 ? 5 : 4;
+      const answer = seq[blankIdx];
+      patternState.answer = answer;
+
+      // 生成包含正确答案的 3 个不重复选项
+      const distractors = pool.filter(item => item.name !== answer.name).slice(0, 2);
+      const choices = shuffle([answer, ...distractors]);
+
+      const seqBox = document.getElementById('sequenceBox');
+      seqBox.innerHTML = '';
+      seq.forEach((item, idx) => {
+        const slot = document.createElement('div');
+        if (idx === blankIdx) {
+          slot.className = 'seq-slot target pop';
+          slot.id = 'targetSlot';
+          slot.textContent = '？';
+        } else {
+          slot.className = 'seq-slot pop';
+          slot.textContent = item.emoji;
+        }
+        seqBox.appendChild(slot);
+      });
+
+      const choicesRow = document.getElementById('choicesRow');
+      choicesRow.innerHTML = '';
+      choices.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'choice-card pop';
+        card._item = item;
+        card.innerHTML = `<div class="emoji">${item.emoji}</div><div class="label">${item.name}</div>`;
+        card.addEventListener('pointerdown', (e) => onChoicePointerDown(e, card, item));
+        choicesRow.appendChild(card);
+      });
+
+      speak('看看怎么排队的，问号里应该放谁呢');
+    }
+
+    function onChoicePointerDown(e, card, item) {
+      if (patternState.locked || activeDrag) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+      const rect = card.getBoundingClientRect();
+      activeDrag = {
+        card,
+        item,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        offsetX: e.clientX - rect.left,
+        offsetY: e.clientY - rect.top,
+        rect,
+        isDragging: false,
+        clone: null
+      };
+
+      beep(460, 0.08);
+      speak(item.name);
+    }
+
+    function isNearTargetSlot(cloneRect, pointerX, pointerY) {
+      const target = document.getElementById('targetSlot');
+      if (!target) return false;
+      const r = target.getBoundingClientRect();
+      const cx = cloneRect.left + cloneRect.width / 2;
+      const cy = cloneRect.top + cloneRect.height / 2;
+      const pad = 28;
+      const hitCenter = cx >= r.left - pad && cx <= r.right + pad && cy >= r.top - pad && cy <= r.bottom + pad;
+      const hitPointer = pointerX >= r.left - pad && pointerX <= r.right + pad && pointerY >= r.top - pad && pointerY <= r.bottom + pad;
+      return hitCenter || hitPointer;
+    }
+
+    document.addEventListener('pointermove', (e) => {
+      if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+
+      const dx = e.clientX - activeDrag.startX;
+      const dy = e.clientY - activeDrag.startY;
+
+      if (!activeDrag.isDragging && Math.hypot(dx, dy) > 10) {
+        activeDrag.isDragging = true;
+
+        const clone = activeDrag.card.cloneNode(true);
+        clone.classList.remove('pop');
+        clone.classList.add('dragging-clone');
+        clone.style.width = `${activeDrag.rect.width}px`;
+        clone.style.height = `${activeDrag.rect.height}px`;
+        document.body.appendChild(clone);
+
+        activeDrag.clone = clone;
+        activeDrag.card.style.opacity = '0.25';
+      }
+
+      if (!activeDrag.isDragging || !activeDrag.clone) return;
+
+      const x = e.clientX - activeDrag.offsetX;
+      const y = e.clientY - activeDrag.offsetY;
+      activeDrag.clone.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.08)`;
+
+      const target = document.getElementById('targetSlot');
+      if (target) {
+        const hit = isNearTargetSlot(activeDrag.clone.getBoundingClientRect(), e.clientX, e.clientY);
+        target.classList.toggle('drag-over', hit);
+      }
+    });
+
+    function onPatternPointerEnd(e) {
+      if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+
+      const drag = activeDrag;
+      activeDrag = null;
+
+      const target = document.getElementById('targetSlot');
+      if (target) target.classList.remove('drag-over');
+
+      if (e.type === 'pointerup' && drag.isDragging && drag.clone) {
+        const hit = isNearTargetSlot(drag.clone.getBoundingClientRect(), e.clientX, e.clientY);
+        if (hit) {
+          drag.clone.remove();
+          drag.card.style.opacity = '';
+          checkPatternAnswer(drag.item);
+          return;
+        }
+
+        const originRect = drag.card.getBoundingClientRect();
+        const cloneRef = drag.clone;
+        const cardRef = drag.card;
+        cloneRef.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+        requestAnimationFrame(() => {
+          cloneRef.style.transform = `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(1)`;
+          cloneRef.style.opacity = '0.85';
+        });
+        setTimeout(() => {
+          cloneRef.remove();
+          cardRef.style.opacity = '';
+        }, 180);
+      } else if (e.type === 'pointerup' && !drag.isDragging) {
+        drag.card.style.opacity = '';
+        checkPatternAnswer(drag.item);
+      } else {
+        if (drag.clone) drag.clone.remove();
+        drag.card.style.opacity = '';
+      }
+    }
+
+    document.addEventListener('pointerup', onPatternPointerEnd);
+    document.addEventListener('pointercancel', onPatternPointerEnd);
+    window.addEventListener('blur', cancelActiveDrag);
+
+    function checkPatternAnswer(item) {
+      if (patternState.locked) return;
+      const target = document.getElementById('targetSlot');
+      if (!target) return;
+
+      if (item.name === patternState.answer.name) {
+        patternState.locked = true;
+        target.textContent = item.emoji;
+        target.classList.add('correct');
+        addScore(1);
+        playSuccessSound();
+        speak(`答对啦！就是${item.name}`);
+        showCelebrate();
+        nextRoundTimer = setTimeout(startPatternRound, 1300);
+      } else {
+        target.classList.add('wrong');
+        playWrongSound();
+        speak('再仔细看看前面的排队规律哦');
+        setTimeout(() => target.classList.remove('wrong'), 400);
+      }
+    }
+
+    startMazeRound();
+  </script>
+  <script src="../../common/common.js"></script>
+</body>
+</html>

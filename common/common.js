@@ -2,9 +2,9 @@
   const STAR_KEY = 'kids_total_stars';
 
   function getHomeUrl() {
-    // 兼容部署在仓库子路径（如 /kids-puzzle-games/）和本地预览
     const path = window.location.pathname;
-    const idx = path.indexOf('/games/');
+    // 用 lastIndexOf，防止仓库名本身叫 games 时截断出错
+    const idx = path.lastIndexOf('/games/');
     if (idx !== -1) {
       return path.slice(0, idx) + '/index.html';
     }
@@ -25,7 +25,6 @@
 
     const topBar = document.querySelector('.top-bar');
     if (topBar) {
-      // 如果游戏已有顶部栏，优雅地插到最左边
       btn.style.cssText = `
         border: none;
         border-radius: 16px;
@@ -42,7 +41,6 @@
       `;
       topBar.insertBefore(btn, topBar.firstChild);
     } else {
-      // 没有顶部栏，则悬浮在左上角
       btn.style.cssText = `
         position: fixed;
         top: 12px;
@@ -61,7 +59,6 @@
     }
   }
 
-  // 对外暴露星星读写方法
   window.KidsCommon = {
     getStars() {
       return parseInt(localStorage.getItem(STAR_KEY) || '0', 10);

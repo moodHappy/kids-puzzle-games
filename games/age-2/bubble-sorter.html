@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>彩虹泡泡分类机</title>
+<meta name="game-icon" content="🫧" />
+<meta name="game-desc" content="彩色泡泡拖进同色管道" />
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+  }
+
+  body {
+    padding: 12px;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #5A4E3C;
+    background: #F5F0E1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 490;
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 960px;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: rgba(255, 253, 249, 0.94);
+    border: 4px solid #E6DEC8;
+    border-radius: 28px;
+    box-shadow: 0 14px 36px rgba(90, 78, 60, 0.14);
+    overflow: hidden;
+  }
+
+  /* 顶部栏：左侧预留给 common.js 插入 🏠 返回按钮 */
+  header.top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 10px 14px;
+    background: #FFFFFF;
+    border-bottom: 2px solid #EDE6D4;
+    flex-shrink: 0;
+  }
+
+  .title-area {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .title-area h1 {
+    margin: 0;
+    font-size: 1.06rem;
+    font-weight: 800;
+    color: #5A4E3C;
+    white-space: nowrap;
+  }
+
+  .star-badge {
+    background: #FFFBEB;
+    border: 2px solid #FBBF24;
+    color: #E58E26;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  button.btn {
+    border: none;
+    border-radius: 14px;
+    padding: 7px 11px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #E6DEC8;
+    color: #5A4E3C;
+    box-shadow: 0 3px 0 #CFC3A6;
+    transition: transform 0.1s, box-shadow 0.1s;
+    font-family: inherit;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+
+  button.btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #CFC3A6;
+  }
+
+  .btn-primary {
+    background: #FF9F43 !important;
+    color: #FFF !important;
+    box-shadow: 0 3px 0 #D97D25 !important;
+  }
+  .btn-primary:active {
+    box-shadow: 0 1px 0 #D97D25 !important;
+  }
+
+  .btn-sound.on {
+    background: #2ECC71;
+    color: #FFF;
+    box-shadow: 0 3px 0 #23A359;
+  }
+  .btn-sound.muted {
+    background: #CFC7B4;
+    color: #5A4E3C;
+  }
+
+  /* 主游戏舞台 */
+  .game-body {
+    flex: 1;
+    min-height: 0;
+    padding: 12px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    gap: 12px;
+  }
+
+  .guide-banner {
+    text-align: center;
+    font-size: clamp(0.88rem, 3.2vw, 1.05rem);
+    font-weight: 800;
+    color: #8A5A1E;
+    background: #FFF3E0;
+    border: 2px solid #FFE0B2;
+    border-radius: 999px;
+    padding: 7px 16px;
+    align-self: center;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  /* 顶部管道机器区 */
+  .machine-panel {
+    width: 100%;
+    background: #FAF6EB;
+    border: 3px solid #E6DEC8;
+    border-radius: 26px;
+    padding: 14px 10px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .pipes-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: clamp(6px, 2vw, 16px);
+    width: 100%;
+    align-items: start;
+  }
+
+  .pipes-row.cols-3 {
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 620px;
+    margin: 0 auto;
+    gap: clamp(12px, 4vw, 28px);
+  }
+
+  .pipe-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .pipe-unit * {
+    pointer-events: none;
+  }
+
+  .pipe-unit.drag-over {
+    transform: scale(1.09);
+  }
+
+  .pipe-unit.hint-glow {
+    animation: bounceHint 0.8s infinite ease-in-out;
+  }
+
+  .pipe-unit.suck-in {
+    animation: pipeSuck 0.35s ease-out;
+  }
+
+  .pipe-unit.wrong {
+    animation: shake 0.4s ease;
+  }
+
+  /* 管道顶盖与透明观察窗 */
+  .pipe-body {
+    width: 78%;
+    max-width: 96px;
+    height: clamp(64px, 13vh, 106px);
+    border-radius: 16px 16px 4px 4px;
+    border: 3px solid rgba(90, 78, 60, 0.25);
+    border-bottom: none;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 4px;
+    box-shadow: inset 6px 0 12px rgba(255, 255, 255, 0.35), inset -6px 0 12px rgba(0, 0, 0, 0.08);
+  }
+
+  .pipe-label {
+    font-size: clamp(16px, 4vw, 22px);
+    font-weight: 900;
+    color: #FFFFFF;
+    text-shadow: 0 2px 3px rgba(0, 0, 0, 0.22);
+  }
+
+  .pipe-window {
+    width: 84%;
+    min-height: 28px;
+    background: rgba(255, 255, 255, 0.78);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 3px;
+    flex-wrap: wrap;
+  }
+
+  .mini-bubble {
+    width: clamp(14px, 3vw, 20px);
+    height: clamp(14px, 3vw, 20px);
+    border-radius: 50%;
+    box-shadow: inset -2px -2px 4px rgba(0, 0, 0, 0.16), inset 2px 2px 4px rgba(255, 255, 255, 0.8);
+    animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* 喇叭形管道吸入口 */
+  .pipe-mouth {
+    width: 100%;
+    max-width: 120px;
+    height: clamp(26px, 5vh, 38px);
+    border-radius: 12px 12px 20px 20px;
+    border: 3px solid rgba(90, 78, 60, 0.28);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 12px rgba(90, 78, 60, 0.14);
+  }
+
+  .pipe-hole {
+    width: 72%;
+    height: 52%;
+    border-radius: 999px;
+    background: rgba(50, 38, 26, 0.36);
+    box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.35);
+    transition: transform 0.18s, background 0.18s;
+  }
+
+  .pipe-unit.drag-over .pipe-hole {
+    transform: scale(1.16);
+    background: rgba(255, 255, 255, 0.55);
+  }
+
+  /* 下方彩色泡泡区 */
+  .bubbles-panel {
+    width: 100%;
+    min-height: clamp(130px, 24vh, 210px);
+    background: linear-gradient(180deg, #EAF7FF 0%, #F4FBFF 100%);
+    border: 3px dashed #C7DFEE;
+    border-radius: 26px;
+    padding: 16px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: clamp(10px, 3vw, 22px);
+    touch-action: none;
+  }
+
+  .bubble-slot {
+    width: clamp(68px, 18vw, 108px);
+    height: clamp(68px, 18vw, 108px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .bubble-btn {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    cursor: grab;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.16s, opacity 0.2s;
+  }
+
+  .bubble-btn:active {
+    cursor: grabbing;
+  }
+
+  .bubble-btn * {
+    pointer-events: none;
+  }
+
+  .bubble-orb {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    position: relative;
+    border: 3px solid rgba(255, 255, 255, 0.72);
+    box-shadow: 0 10px 20px rgba(90, 78, 60, 0.16), inset -6px -8px 14px rgba(0, 0, 0, 0.14);
+    animation: floatBubble 2.8s ease-in-out infinite;
+  }
+
+  /* 泡泡高光点 */
+  .bubble-orb::before {
+    content: '';
+    position: absolute;
+    top: 15%;
+    left: 20%;
+    width: 28%;
+    height: 18%;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.78);
+    transform: rotate(-28deg);
+  }
+
+  .bubble-orb::after {
+    content: '';
+    position: absolute;
+    top: 36%;
+    left: 16%;
+    width: 10%;
+    height: 10%;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.65);
+  }
+
+  .bubble-btn.selected {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 5px rgba(255, 159, 67, 0.55);
+  }
+
+  .bubble-btn.hint-glow {
+    box-shadow: 0 0 0 5px rgba(255, 159, 67, 0.7), 0 0 22px rgba(255, 159, 67, 0.8);
+  }
+
+  .bubble-btn.matched {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.4);
+  }
+
+  .drag-ghost {
+    position: fixed;
+    left: 0;
+    top: 0;
+    margin: 0;
+    z-index: 1000;
+    pointer-events: none;
+    transition: none !important;
+  }
+
+  .drag-ghost .bubble-orb {
+    animation: none !important;
+    box-shadow: 0 20px 36px rgba(90, 78, 60, 0.28);
+  }
+
+  .feedback-toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(90px);
+    background: #FFFFFF;
+    border: 3px solid #FF9F43;
+    color: #5A4E3C;
+    padding: 9px 22px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.96rem;
+    box-shadow: 0 8px 20px rgba(90, 78, 60, 0.22);
+    z-index: 200;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .feedback-toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .celebrate {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 150px;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 999;
+  }
+
+  .celebrate.show {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+
+  @keyframes floatBubble {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+  }
+
+  @keyframes pipeSuck {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.12, 0.92); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0.3); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes bounceHint {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+
+  @media (max-width: 740px) {
+    body { padding: 8px; }
+    header.top-bar { padding: 8px 10px; }
+    .controls { margin-left: 0; }
+    button.btn { padding: 6px 9px; font-size: 0.78rem; }
+    .game-body { padding: 10px; gap: 10px; }
+    .pipe-body { width: 86%; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app-shell" id="appShell">
+  <header class="top-bar">
+    <div class="title-area">
+      <h1>🫧 彩虹泡泡分类机</h1>
+      <span class="star-badge">⭐ <span id="starCount">0</span></span>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary" id="modeBtn">🎨 5色(3岁)</button>
+      <button class="btn" id="hintBtn">💡 提示</button>
+      <button class="btn" id="shuffleBtn">🔄 换一批</button>
+      <button class="btn btn-sound on" id="soundBtn">🔊 声音</button>
+      <button class="btn" id="fullBtn">⛶ 全屏</button>
+    </div>
+  </header>
+
+  <div class="game-body">
+    <div class="guide-banner" id="guideBanner">
+      把彩色泡泡拖进相同颜色的管道口里吧！
+    </div>
+
+    <div class="machine-panel">
+      <div class="pipes-row" id="pipesRow"></div>
+    </div>
+
+    <div class="bubbles-panel" id="bubblesPanel"></div>
+  </div>
+</div>
+
+<div class="feedback-toast" id="toast"></div>
+<div class="celebrate" id="celebrate">🎉</div>
+
+<script>
+(() => {
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const COLORS = [
+    {
+      id: 'red',
+      short: '红',
+      name: '红色',
+      pipeBg: 'linear-gradient(180deg, #FF7B7B 0%, #EE5253 100%)',
+      orbBg: 'radial-gradient(circle at 35% 30%, #FFD1D1 0%, #FF6B6B 48%, #D63031 100%)',
+      dotBg: '#FF5E5E'
+    },
+    {
+      id: 'yellow',
+      short: '黄',
+      name: '黄色',
+      pipeBg: 'linear-gradient(180deg, #FFE066 0%, #F59F00 100%)',
+      orbBg: 'radial-gradient(circle at 35% 30%, #FFF7CC 0%, #FFD43B 48%, #F08C00 100%)',
+      dotBg: '#FECA57'
+    },
+    {
+      id: 'blue',
+      short: '蓝',
+      name: '蓝色',
+      pipeBg: 'linear-gradient(180deg, #74B9FF 0%, #2E86DE 100%)',
+      orbBg: 'radial-gradient(circle at 35% 30%, #DCF0FF 0%, #54A0FF 48%, #1E6FD9 100%)',
+      dotBg: '#54A0FF'
+    },
+    {
+      id: 'green',
+      short: '绿',
+      name: '绿色',
+      pipeBg: 'linear-gradient(180deg, #63E6BE 0%, #20BF6B 100%)',
+      orbBg: 'radial-gradient(circle at 35% 30%, #D3F9E8 0%, #2ECC71 48%, #1E9E55 100%)',
+      dotBg: '#2ECC71'
+    },
+    {
+      id: 'purple',
+      short: '紫',
+      name: '紫色',
+      pipeBg: 'linear-gradient(180deg, #C084FC 0%, #8854D0 100%)',
+      orbBg: 'radial-gradient(circle at 35% 30%, #F3E8FF 0%, #B388FF 48%, #7C4DFF 100%)',
+      dotBg: '#A55EEA'
+    }
+  ];
+
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.14) {
+    if (!soundEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+  }
+
+  const SFX = {
+    pick() { playTone(560, 0.07, 'sine', 0, 0.12); },
+    suck() {
+      // 泡泡被管道吸进去的俏皮上升音
+      playTone(420, 0.08, 'sine', 0, 0.14);
+      playTone(680, 0.12, 'sine', 0.06, 0.16);
+      playTone(920, 0.14, 'triangle', 0.13, 0.14);
+    },
+    wrong() {
+      playTone(250, 0.12, 'triangle', 0, 0.12);
+      playTone(200, 0.16, 'triangle', 0.1, 0.1);
+    },
+    win() {
+      [523, 587, 659, 784, 880, 1046].forEach((n, i) => playTone(n, 0.22, 'triangle', i * 0.08, 0.18));
+    }
+  };
+
+  let cachedZhVoice = null;
+  function findChineseVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return null;
+    const cnVoice = voices.find(v =>
+      /zh[-_]?cn/i.test(v.lang) ||
+      /普通话|中国大陆|huihui|yaoyao|kangkang|xiaoxiao|yunxi|ting-ting|google\s*普通话/i.test(v.name)
+    );
+    if (cnVoice) return cnVoice;
+    return voices.find(v =>
+      /^zh/i.test(v.lang) ||
+      /cmn/i.test(v.lang) ||
+      /chinese|中文|国语|國語/i.test(v.name)
+    ) || null;
+  }
+
+  if ('speechSynthesis' in window) {
+    cachedZhVoice = findChineseVoice();
+    window.speechSynthesis.onvoiceschanged = () => {
+      cachedZhVoice = findChineseVoice();
+    };
+  }
+
+  function speakCN(chineseText) {
+    if (!soundEnabled || !('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!cachedZhVoice && voices.length > 0) cachedZhVoice = findChineseVoice();
+    if (voices.length > 0 && !cachedZhVoice) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(chineseText);
+      if (cachedZhVoice) {
+        u.voice = cachedZhVoice;
+        u.lang = cachedZhVoice.lang || 'zh-CN';
+      } else {
+        u.lang = 'zh-CN';
+      }
+      u.rate = 0.96;
+      u.pitch = 1.18;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  const pipesRowEl = document.getElementById('pipesRow');
+  const bubblesPanelEl = document.getElementById('bubblesPanel');
+  const starCountEl = document.getElementById('starCount');
+  const toastEl = document.getElementById('toast');
+  const celebrateEl = document.getElementById('celebrate');
+
+  const modeBtn = document.getElementById('modeBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const shuffleBtn = document.getElementById('shuffleBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const fullBtn = document.getElementById('fullBtn');
+  const guideBanner = document.getElementById('guideBanner');
+
+  let stars = 0;
+  let easyMode = false; // false: 5色(3岁), true: 3色(2岁)
+  let activeColors = [];
+  let bubbles = [];
+  let collectedByColor = {};
+  let selectedBubbleId = null;
+  let hintColorId = null;
+  let hintBubbleId = null;
+  let roundLocked = false;
+  let nextRoundTimer = null;
+  let toastTimer = null;
+  let dragState = null;
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function addStars(n = 1) {
+    stars += n;
+    starCountEl.textContent = stars;
+    if (window.KidsCommon) {
+      window.KidsCommon.addStars(n);
+    }
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function showCelebrate() {
+    celebrateEl.classList.add('show');
+    setTimeout(() => celebrateEl.classList.remove('show'), 1000);
+  }
+
+  function clearRoundTimer() {
+    if (nextRoundTimer) {
+      clearTimeout(nextRoundTimer);
+      nextRoundTimer = null;
+    }
+  }
+
+  function removeAllGhosts() {
+    document.querySelectorAll('.drag-ghost').forEach(g => g.remove());
+    document.querySelectorAll('.bubble-btn').forEach(el => {
+      el.style.opacity = '';
+    });
+  }
+
+  function clearDropHighlights() {
+    document.querySelectorAll('.pipe-unit.drag-over').forEach(el => el.classList.remove('drag-over'));
+  }
+
+  function cleanupDrag() {
+    window.removeEventListener('pointermove', handlePointerMove);
+    window.removeEventListener('pointerup', handlePointerUp);
+    window.removeEventListener('pointercancel', handlePointerUp);
+
+    if (dragState && dragState.sourceEl) {
+      try {
+        if (dragState.sourceEl.hasPointerCapture(dragState.pointerId)) {
+          dragState.sourceEl.releasePointerCapture(dragState.pointerId);
+        }
+      } catch (_) {}
+      dragState.sourceEl.removeEventListener('lostpointercapture', handleLostCapture);
+    }
+
+    dragState = null;
+    clearDropHighlights();
+    removeAllGhosts();
+  }
+
+  function handleLostCapture(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    cleanupDrag();
+  }
+
+  window.addEventListener('blur', cleanupDrag);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cleanupDrag();
+  });
+
+  function startRound() {
+    clearRoundTimer();
+    cleanupDrag();
+    stopConfetti();
+    roundLocked = false;
+    selectedBubbleId = null;
+    hintColorId = null;
+    hintBubbleId = null;
+
+    // 2岁模式随机取3种颜色(4颗泡泡)，3岁模式用全5种颜色(6颗泡泡)
+    activeColors = easyMode ? shuffle(COLORS).slice(0, 3) : [...COLORS];
+    collectedByColor = {};
+    activeColors.forEach(c => { collectedByColor[c.id] = 0; });
+
+    const roundColorList = [...activeColors];
+    const extraColor = activeColors[Math.floor(Math.random() * activeColors.length)];
+    roundColorList.push(extraColor);
+
+    bubbles = shuffle(roundColorList).map((c, idx) => ({
+      id: idx,
+      colorId: c.id,
+      name: c.name,
+      orbBg: c.orbBg,
+      dotBg: c.dotBg,
+      delay: -(idx * 0.45),
+      matched: false
+    }));
+
+    render();
+  }
+
+  function render() {
+    removeAllGhosts();
+
+    pipesRowEl.className = `pipes-row ${easyMode ? 'cols-3' : ''}`;
+    pipesRowEl.innerHTML = '';
+
+    activeColors.forEach(color => {
+      const unit = document.createElement('div');
+      unit.className = `pipe-unit ${hintColorId === color.id ? 'hint-glow' : ''}`;
+      unit.dataset.colorId = color.id;
+
+      const count = collectedByColor[color.id] || 0;
+      const dotsHTML = Array.from({ length: count }, () =>
+        `<span class="mini-bubble" style="background:${color.dotBg};"></span>`
+      ).join('');
+
+      unit.innerHTML = `
+        <div class="pipe-body" style="background:${color.pipeBg};">
+          <span class="pipe-label">${color.short}</span>
+          <div class="pipe-window">${dotsHTML}</div>
+        </div>
+        <div class="pipe-mouth" style="background:${color.pipeBg};">
+          <div class="pipe-hole"></div>
+        </div>
+      `;
+
+      // 点击管道口：完全参照 click + touch-action: manipulation
+      unit.addEventListener('click', () => onPipeClick(unit, color));
+      pipesRowEl.appendChild(unit);
+    });
+
+    bubblesPanelEl.innerHTML = '';
+    bubbles.forEach(b => {
+      const slot = document.createElement('div');
+      slot.className = 'bubble-slot';
+
+      const btn = document.createElement('div');
+      btn.className = `bubble-btn ${b.matched ? 'matched' : ''} ${selectedBubbleId === b.id ? 'selected' : ''} ${hintBubbleId === b.id ? 'hint-glow' : ''}`;
+      btn.innerHTML = `<div class="bubble-orb" style="background:${b.orbBg}; animation-delay:${b.delay}s;"></div>`;
+
+      if (!b.matched) {
+        btn.addEventListener('pointerdown', (e) => handleBubblePointerDown(e, b));
+      }
+
+      slot.appendChild(btn);
+      bubblesPanelEl.appendChild(slot);
+    });
+  }
+
+  function onPipeClick(pipeEl, color) {
+    ensureAudio();
+    if (roundLocked) return;
+
+    if (selectedBubbleId === null) {
+      SFX.pick();
+      speakCN(`这是${color.name}管道口`);
+      return;
+    }
+
+    const bubble = bubbles.find(b => b.id === selectedBubbleId);
+    if (!bubble || bubble.matched) return;
+    tryPutBubbleIntoPipe(bubble, color, pipeEl);
+  }
+
+  function tryPutBubbleIntoPipe(bubble, color, pipeEl) {
+    if (roundLocked || bubble.matched) return;
+
+    if (bubble.colorId === color.id) {
+      bubble.matched = true;
+      collectedByColor[color.id] = (collectedByColor[color.id] || 0) + 1;
+      selectedBubbleId = null;
+      hintColorId = null;
+      hintBubbleId = null;
+
+      addStars(1);
+      SFX.suck();
+      render();
+
+      const freshPipe = pipesRowEl.querySelector(`.pipe-unit[data-color-id="${color.id}"]`);
+      if (freshPipe) freshPipe.classList.add('suck-in');
+
+      if (bubbles.every(b => b.matched)) {
+        roundLocked = true;
+        SFX.win();
+        startConfetti();
+        showCelebrate();
+        showToast('太棒了！彩虹泡泡全都进管道啦！🎉');
+        speakCN('太棒了！彩虹泡泡全都分类好啦！');
+        nextRoundTimer = setTimeout(startRound, 1800);
+      } else {
+        showToast(`咻！${color.name}泡泡进管道啦 ⭐`);
+        speakCN(`对啦！${color.name}泡泡`);
+      }
+    } else {
+      selectedBubbleId = null;
+      SFX.wrong();
+      render();
+
+      const wrongPipe = pipesRowEl.querySelector(`.pipe-unit[data-color-id="${color.id}"]`);
+      if (wrongPipe) {
+        wrongPipe.classList.add('wrong');
+        setTimeout(() => wrongPipe.classList.remove('wrong'), 420);
+      }
+      showToast(`颜色不对哦，这是${bubble.name}泡泡，要找${bubble.name}管道口~`);
+      speakCN(`这是${bubble.name}泡泡，找找${bubble.name}的管道口`);
+    }
+  }
+
+  function handleBubblePointerDown(e, bubble) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (roundLocked || bubble.matched || dragState) return;
+
+    e.preventDefault();
+    ensureAudio();
+    removeAllGhosts();
+
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+
+    dragState = {
+      pointerId: e.pointerId,
+      bubble,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      rect,
+      dragging: false,
+      ghost: null,
+      sourceEl: el
+    };
+
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    el.addEventListener('lostpointercapture', handleLostCapture);
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+  }
+
+  function findDropPipe(cloneRect, pointerX, pointerY) {
+    const pipes = Array.from(pipesRowEl.querySelectorAll('.pipe-unit'));
+    const cx = cloneRect.left + cloneRect.width / 2;
+    const cy = cloneRect.top + cloneRect.height / 2;
+    let best = null;
+    let bestDist = Infinity;
+    const pad = 18;
+
+    for (const p of pipes) {
+      const r = p.getBoundingClientRect();
+      const hitCenter = cx >= r.left - pad && cx <= r.right + pad && cy >= r.top - pad && cy <= r.bottom + pad;
+      const hitPointer = pointerX >= r.left - pad && pointerX <= r.right + pad && pointerY >= r.top - pad && pointerY <= r.bottom + pad;
+      if (hitCenter || hitPointer) {
+        const dist = Math.hypot(cx - (r.left + r.width / 2), cy - (r.top + r.height / 2));
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = p;
+        }
+      }
+    }
+    return best;
+  }
+
+  function handlePointerMove(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+
+    if (!dragState.dragging && Math.hypot(dx, dy) > 12) {
+      dragState.dragging = true;
+      selectedBubbleId = null;
+      SFX.pick();
+      speakCN(`${dragState.bubble.name}泡泡`);
+
+      removeAllGhosts();
+      const ghost = dragState.sourceEl.cloneNode(true);
+      ghost.classList.remove('selected', 'hint-glow');
+      ghost.classList.add('drag-ghost');
+      ghost.style.width = `${dragState.rect.width}px`;
+      ghost.style.height = `${dragState.rect.height}px`;
+      document.body.appendChild(ghost);
+
+      dragState.ghost = ghost;
+      dragState.sourceEl.style.opacity = '0.25';
+    }
+
+    if (dragState.dragging && dragState.ghost) {
+      e.preventDefault();
+      const x = e.clientX - dragState.offsetX;
+      const y = e.clientY - dragState.offsetY;
+      dragState.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.12)`;
+
+      clearDropHighlights();
+      const hoverPipe = findDropPipe(dragState.ghost.getBoundingClientRect(), e.clientX, e.clientY);
+      if (hoverPipe) hoverPipe.classList.add('drag-over');
+    }
+  }
+
+  function handlePointerUp(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+
+    const { bubble, dragging, ghost, sourceEl } = dragState;
+    const ghostRect = ghost ? ghost.getBoundingClientRect() : null;
+
+    if (e.type === 'pointerup' && dragging && ghost && ghostRect) {
+      const targetPipe = findDropPipe(ghostRect, e.clientX, e.clientY);
+      if (targetPipe) {
+        cleanupDrag();
+        const color = activeColors.find(c => c.id === targetPipe.dataset.colorId);
+        if (color) tryPutBubbleIntoPipe(bubble, color, targetPipe);
+        return;
+      }
+
+      // 未命中管道：平滑回弹
+      const originRect = sourceEl.getBoundingClientRect();
+      const cloneRef = ghost;
+      const srcRef = sourceEl;
+      dragState.ghost = null;
+      cleanupDrag();
+      srcRef.style.opacity = '0.25';
+      document.body.appendChild(cloneRef);
+      cloneRef.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+      requestAnimationFrame(() => {
+        cloneRef.style.transform = `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(1)`;
+        cloneRef.style.opacity = '0.85';
+      });
+      setTimeout(() => {
+        cloneRef.remove();
+        srcRef.style.opacity = '';
+      }, 180);
+    } else if (e.type === 'pointerup') {
+      cleanupDrag();
+      selectedBubbleId = selectedBubbleId === bubble.id ? null : bubble.id;
+      if (selectedBubbleId !== null) {
+        SFX.pick();
+        speakCN(`${bubble.name}泡泡`);
+      }
+      render();
+    } else {
+      cleanupDrag();
+    }
+  }
+
+  modeBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    easyMode = !easyMode;
+    modeBtn.textContent = easyMode ? '🌈 3色(2岁)' : '🎨 5色(3岁)';
+    showToast(easyMode ? '已切换到 3色轻松版！' : '已切换到 5色彩虹版！');
+    startRound();
+  });
+
+  hintBtn.addEventListener('click', () => {
+    ensureAudio();
+    if (roundLocked) return;
+    const remain = bubbles.find(b => !b.matched);
+    if (!remain) return;
+    hintBubbleId = remain.id;
+    hintColorId = remain.colorId;
+    SFX.pick();
+    showToast(`小提示：把${remain.name}泡泡放进${remain.name}管道口！`);
+    speakCN(`把${remain.name}泡泡放进${remain.name}的管道口`);
+    render();
+  });
+
+  shuffleBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    startRound();
+  });
+
+  guideBanner.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    speakCN('把彩色泡泡拖进相同颜色的管道口里吧');
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊 声音' : '🔇 静音';
+    soundBtn.classList.toggle('on', soundEnabled);
+    soundBtn.classList.toggle('muted', !soundEnabled);
+    if (!soundEnabled && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    } else if (soundEnabled) {
+      SFX.pick();
+    }
+  });
+
+  fullBtn.addEventListener('click', () => {
+    SFX.pick();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    fullBtn.textContent = document.fullscreenElement ? '⛶ 退出' : '⛶ 全屏';
+  });
+
+  // 撒花彩带
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const ctx = confettiCanvas.getContext('2d');
+  let particles = [];
+  let animId = null;
+
+  function resizeCanvas() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function startConfetti() {
+    const colors = ['#FF5E5E', '#FECA57', '#54A0FF', '#2ECC71', '#A55EEA'];
+    particles = Array.from({ length: 100 }, () => ({
+      x: Math.random() * confettiCanvas.width,
+      y: Math.random() * -confettiCanvas.height,
+      w: 9 + Math.random() * 8,
+      h: 6 + Math.random() * 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vy: 2.5 + Math.random() * 4,
+      vx: (Math.random() - 0.5) * 3,
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.2
+    }));
+    loopConfetti();
+  }
+
+  function loopConfetti() {
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vRot;
+      if (p.y > confettiCanvas.height + 20) {
+        p.y = -20;
+        p.x = Math.random() * confettiCanvas.width;
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    animId = requestAnimationFrame(loopConfetti);
+  }
+
+  function stopConfetti() {
+    if (animId) {
+      cancelAnimationFrame(animId);
+      animId = null;
+    }
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  }
+
+  startRound();
+})();
+</script>
+<script src="../../common/common.js"></script>
+</body>
+</html>

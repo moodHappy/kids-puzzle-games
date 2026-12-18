@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>水果滑道乐</title>
+<meta name="game-icon" content="🍉" />
+<meta name="game-desc" content="滑道归位分类" />
+<style>
+  :root {
+    --bg-warm: #F5F0E1;
+    --primary: #FF9F43;
+    --primary-dark: #E07E22;
+    --text-main: #5A4E3C;
+    --text-sub: #8A7960;
+    --card-bg: #FFFFFF;
+    --success: #2ECC71;
+    --error: #FF6B6B;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  *::before,
+  *::after {
+    pointer-events: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg-warm);
+    color: var(--text-main);
+    overflow-x: hidden;
+  }
+
+  .app-shell {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 960px;
+    gap: 10px;
+  }
+
+  .top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    background: var(--card-bg);
+    padding: 8px 14px;
+    border-radius: 18px;
+    box-shadow: 0 4px 14px rgba(90, 78, 60, 0.08);
+    border: 2px solid #EADFC8;
+  }
+
+  .game-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text-main);
+    white-space: nowrap;
+  }
+
+  .star-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #FFF4DF;
+    border: 1.5px solid #FFD18C;
+    color: #B36210;
+    font-weight: 800;
+    font-size: 14px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .top-actions {
+    margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ctrl-btn {
+    border: 2px solid #E6D8BE;
+    background: #FFFDF9;
+    color: var(--text-main);
+    font-weight: 700;
+    font-size: 13px;
+    padding: 6px 11px;
+    border-radius: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    touch-action: manipulation;
+    box-shadow: 0 2px 0 #DFCFAF;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .ctrl-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 #DFCFAF;
+  }
+
+  .ctrl-btn.active {
+    background: var(--primary);
+    border-color: var(--primary-dark);
+    color: #FFFFFF;
+    box-shadow: 0 2px 0 var(--primary-dark);
+  }
+
+  .ctrl-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .hud-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--card-bg);
+    padding: 10px 16px;
+    border-radius: 18px;
+    border: 2px solid #EADFC8;
+    box-shadow: 0 4px 14px rgba(90, 78, 60, 0.06);
+  }
+
+  .hud-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .hud-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .hud-sub {
+    font-size: 12px;
+    color: var(--text-sub);
+    font-weight: 600;
+  }
+
+  .hud-moves {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--primary-dark);
+    background: #FFF4E5;
+    padding: 5px 12px;
+    border-radius: 12px;
+    border: 1.5px solid #FFD18C;
+    white-space: nowrap;
+  }
+
+  .target-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #FAF5E8;
+    padding: 6px 10px;
+    border-radius: 12px;
+    border: 1.5px solid #E5D6B8;
+  }
+
+  .target-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text-main);
+    writing-mode: vertical-rl;
+    letter-spacing: 1px;
+  }
+
+  .mini-board {
+    display: flex;
+    gap: 5px;
+    align-items: flex-end;
+    height: 74px;
+  }
+
+  .mini-col {
+    width: 15px;
+    height: 70px;
+    background: rgba(90, 78, 60, 0.14);
+    border-radius: 5px;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    padding: 2px 0;
+    gap: 1.5px;
+  }
+
+  .mini-disc {
+    width: 12.5px;
+    height: 12.5px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 2px rgba(90, 78, 60, 0.22);
+  }
+
+  .mini-disc svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .stage-card {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--card-bg);
+    border-radius: 22px;
+    border: 2px solid #EADFC8;
+    padding: 14px;
+    box-shadow: 0 6px 20px rgba(90, 78, 60, 0.08);
+  }
+
+  /* Preserved warm light-wood board aesthetic */
+  .board {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    aspect-ratio: 4 / 4.45;
+    border-radius: 18px;
+    padding: 14px 14px 16px;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgba(160, 120, 65, 0.04) 0px,
+        rgba(160, 120, 65, 0.04) 2px,
+        transparent 2px,
+        transparent 9px
+      ),
+      linear-gradient(160deg, #ecd6ad 0%, #dfc08d 52%, #d4b078 100%);
+    box-shadow:
+      inset 0 2px 3px rgba(255, 255, 255, 0.65),
+      inset 0 -4px 8px rgba(120, 82, 36, 0.25),
+      0 12px 24px rgba(74, 53, 32, 0.22),
+      0 3px 0 #a8824a;
+    border: 2px solid #c9a66b;
+  }
+
+  .board.shake {
+    animation: gentleShake 0.32s ease;
+    border-color: var(--error);
+  }
+
+  .board.celebrate {
+    border-color: var(--success);
+  }
+
+  @keyframes gentleShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    50% { transform: translateX(6px); }
+    75% { transform: translateX(-4px); }
+  }
+
+  .board-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  .top-groove {
+    position: absolute;
+    left: 2%;
+    right: 2%;
+    top: 3%;
+    height: 10.5%;
+    background: linear-gradient(180deg, #322820 0%, #59493d 55%, #6e5c4e 100%);
+    border-radius: 999px;
+    box-shadow:
+      inset 0 6px 10px rgba(0, 0, 0, 0.55),
+      0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  .slot {
+    position: absolute;
+    top: 10%;
+    bottom: 2%;
+    width: 8.5%;
+    transform: translateX(-50%);
+    background: linear-gradient(90deg, #322820 0%, #5a4b3f 50%, #3a2f26 100%);
+    border-radius: 0 0 8px 8px;
+    box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.55);
+  }
+
+  .slot.col-0 { left: 15.5%; }
+  .slot.col-1 { left: 38.5%; }
+  .slot.col-2 { left: 61.5%; }
+  .slot.col-3 { left: 84.5%; }
+
+  .slot-highlight {
+    position: absolute;
+    top: 11%;
+    bottom: 1%;
+    width: 19%;
+    transform: translateX(-50%);
+    border-radius: 14px;
+    background: rgba(255, 224, 150, 0.25);
+    border: 2px dashed rgba(217, 107, 39, 0.8);
+    opacity: 0;
+    transition: opacity 0.12s, background 0.12s, border-color 0.12s;
+    z-index: 2;
+  }
+
+  .slot-highlight.show { opacity: 1; }
+  .slot-highlight.hover {
+    background: rgba(46, 204, 113, 0.24);
+    border-color: var(--success);
+  }
+  .slot-highlight.col-0 { left: 15.5%; }
+  .slot-highlight.col-1 { left: 38.5%; }
+  .slot-highlight.col-2 { left: 61.5%; }
+  .slot-highlight.col-3 { left: 84.5%; }
+
+  .disc-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+  }
+
+  .disc {
+    position: absolute;
+    width: 16.5%;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f5f2ec 70%, #e3dbd0 100%);
+    box-shadow:
+      0 4px 0 #c7bcac,
+      0 5px 0 #a39582,
+      0 8px 12px rgba(45, 30, 15, 0.42),
+      inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .disc.locked {
+    cursor: default;
+    filter: brightness(0.95);
+  }
+
+  .disc svg {
+    width: 82%;
+    height: 82%;
+    display: block;
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.08));
+  }
+
+  .disc.selected,
+  .disc.dragging {
+    cursor: grabbing;
+    box-shadow:
+      0 0 0 3.5px #f08a24,
+      0 6px 0 #c7bcac,
+      0 14px 22px rgba(45, 30, 15, 0.55);
+    z-index: 30;
+  }
+
+  .drag-ghost {
+    position: fixed;
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(1.06);
+    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f5f2ec 70%, #e3dbd0 100%);
+    box-shadow:
+      0 0 0 3.5px #f08a24,
+      0 8px 0 #c7bcac,
+      0 16px 26px rgba(45, 30, 15, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 95;
+  }
+
+  .drag-ghost svg {
+    width: 82%;
+    height: 82%;
+    display: block;
+  }
+
+  .bottom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--card-bg);
+    padding: 10px 14px;
+    border-radius: 18px;
+    border: 2px solid #EADFC8;
+  }
+
+  .bottom-bar .ctrl-btn {
+    flex: 1;
+    padding: 9px 8px;
+    font-size: 13px;
+  }
+
+  /* Win modal */
+  .win-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(90, 78, 60, 0.45);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 120;
+  }
+
+  .win-modal.open {
+    display: flex;
+  }
+
+  .win-card {
+    background: var(--card-bg);
+    border: 3px solid var(--primary);
+    border-radius: 24px;
+    padding: 24px 26px;
+    max-width: 340px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(90, 78, 60, 0.25);
+    animation: popIn 0.24s ease-out;
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.86); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .win-card h2 {
+    margin: 0 0 8px;
+    font-size: 23px;
+    color: var(--primary-dark);
+  }
+
+  .win-card p {
+    margin: 0 0 18px;
+    font-size: 14px;
+    color: var(--text-main);
+    font-weight: 600;
+  }
+
+  .win-btns {
+    display: flex;
+    gap: 10px;
+  }
+
+  .win-btns .ctrl-btn {
+    flex: 1;
+    padding: 10px;
+  }
+
+  #confetti {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 110;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confetti"></canvas>
+
+<div class="app-shell" id="appShell">
+  <header class="top-bar">
+    <div class="game-brand">
+      <span>🍉 水果滑道乐</span>
+      <span class="star-badge">⭐ <span id="starCount">0</span></span>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="ctrl-btn active" id="modeTarget">🎯 目标还原</button>
+      <button type="button" class="ctrl-btn" id="modeSort">🧺 水果分类</button>
+      <button type="button" class="ctrl-btn" id="btnHint">💡 提示</button>
+      <button type="button" class="ctrl-btn" id="btnReset">🔄 重玩</button>
+      <button type="button" class="ctrl-btn" id="btnSound">🔊 语音</button>
+      <button type="button" class="ctrl-btn" id="btnFullscreen">⛶ 全屏</button>
+    </div>
+  </header>
+
+  <section class="hud-card">
+    <div class="hud-info">
+      <div class="hud-title" id="levelTitle">第 1 / 4 关 · 水果各归各位</div>
+      <div class="hud-sub" id="levelHint">每种水果 3 颗 · 每列最多 5 颗（含 2 格调配位）</div>
+    </div>
+    <div class="hud-moves">步数：<span id="moveCount">0</span></div>
+    <div class="target-box" id="targetBox">
+      <div class="target-label">目标</div>
+      <div class="mini-board" id="miniBoard"></div>
+    </div>
+  </section>
+
+  <main class="stage-card" id="stageCard">
+    <div class="board" id="board">
+      <div class="board-inner" id="boardInner">
+        <div class="top-groove"></div>
+        <div class="slot col-0"></div>
+        <div class="slot col-1"></div>
+        <div class="slot col-2"></div>
+        <div class="slot col-3"></div>
+
+        <div class="slot-highlight col-0" id="hl-0"></div>
+        <div class="slot-highlight col-1" id="hl-1"></div>
+        <div class="slot-highlight col-2" id="hl-2"></div>
+        <div class="slot-highlight col-3" id="hl-3"></div>
+
+        <div class="disc-layer" id="discLayer"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bottom-bar">
+    <button type="button" class="ctrl-btn" id="btnUndo" disabled>↩️ 撤销</button>
+    <button type="button" class="ctrl-btn" id="btnPrev">⬅️ 上一关</button>
+    <button type="button" class="ctrl-btn active" id="btnNext">下一关 ➡️</button>
+  </footer>
+</div>
+
+<div class="win-modal" id="winModal" role="dialog" aria-modal="true">
+  <div class="win-card">
+    <h2 id="winTitle">🎉 过关啦！</h2>
+    <p id="winDesc">太棒了，获得一颗小星星！</p>
+    <div class="win-btns">
+      <button type="button" class="ctrl-btn" id="btnReplay">再玩一次</button>
+      <button type="button" class="ctrl-btn active" id="btnNextLevel">下一关</button>
+    </div>
+  </div>
+</div>
+
+<script src="../../common/common.js"></script>
+<script>
+(() => {
+  document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  const FRUIT_SVG = {
+    grape: `<svg viewBox="0 0 64 64">
+      <g stroke="#2c1d2e" stroke-width="2.2" stroke-linejoin="round">
+        <path d="M22 22 C16 20, 12 13, 18 10 C22 14, 24 18, 22 22 Z" fill="#63c22b"/>
+        <path d="M25 23 C25 14, 33 10, 38 14 C34 19, 29 22, 25 23 Z" fill="#76d438"/>
+        <circle cx="24" cy="27" r="7.5" fill="#7d2b9e"/>
+        <circle cx="35" cy="27" r="7.5" fill="#8b34b0"/>
+        <circle cx="44" cy="30" r="7.2" fill="#742594"/>
+        <circle cx="20" cy="37" r="7.5" fill="#8f38b5"/>
+        <circle cx="31" cy="37" r="7.5" fill="#7b299c"/>
+        <circle cx="41" cy="40" r="7.2" fill="#8d36b2"/>
+        <circle cx="27" cy="47" r="7.5" fill="#782799"/>
+        <circle cx="36" cy="49" r="7.0" fill="#8c35b0"/>
+        <circle cx="31" cy="54" r="5.5" fill="#6f228f"/>
+      </g>
+      <g fill="rgba(255,255,255,0.38)">
+        <circle cx="22" cy="25" r="2"/>
+        <circle cx="33" cy="25" r="2"/>
+        <circle cx="18" cy="35" r="2"/>
+        <circle cx="29" cy="35" r="2"/>
+        <circle cx="25" cy="45" r="2"/>
+      </g>
+    </svg>`,
+    cherry: `<svg viewBox="0 0 64 64">
+      <g fill="none" stroke="#3c2f1f" stroke-width="2.6" stroke-linecap="round">
+        <path d="M20 35 C22 22, 31 14, 39 10"/>
+        <path d="M43 38 C42 25, 40 17, 39 10"/>
+      </g>
+      <path d="M38 14 C46 10, 54 14, 53 22 C46 25, 40 21, 38 14 Z" fill="#74c928" stroke="#2f4f12" stroke-width="2"/>
+      <path d="M39 15 L49 19" stroke="#2f4f12" stroke-width="1.4" stroke-linecap="round"/>
+      <g stroke="#4a160c" stroke-width="2.2">
+        <circle cx="21" cy="40" r="10.5" fill="#e03a26"/>
+        <circle cx="42" cy="43" r="10.5" fill="#d9321e"/>
+      </g>
+      <g fill="rgba(255,255,255,0.45)">
+        <ellipse cx="17.5" cy="36" rx="3" ry="2" transform="rotate(-25 17.5 36)"/>
+        <ellipse cx="38.5" cy="39" rx="3" ry="2" transform="rotate(-25 38.5 39)"/>
+      </g>
+    </svg>`,
+    watermelon: `<svg viewBox="0 0 64 64">
+      <path d="M30 12 C32 6, 36 6, 37 10" fill="none" stroke="#476e1d" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="32" cy="34" r="22" fill="#81cc2f" stroke="#2a4710" stroke-width="2.4"/>
+      <g fill="none" stroke="#2f6e18" stroke-width="3.6" stroke-linecap="round">
+        <path d="M32 13 C25 26, 25 42, 32 55"/>
+        <path d="M32 13 C39 26, 39 42, 32 55"/>
+        <path d="M21 16 C14 27, 14 41, 21 52"/>
+        <path d="M43 16 C50 27, 50 41, 43 52"/>
+      </g>
+      <ellipse cx="24" cy="24" rx="5" ry="2.5" fill="rgba(255,255,255,0.35)" transform="rotate(-35 24 24)"/>
+    </svg>`,
+    banana: `<svg viewBox="0 0 64 64">
+      <g stroke="#4a3a08" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M13 24 L17 20 L21 25 L16 28 Z" fill="#8f7230"/>
+        <path d="M18 25 C28 32, 42 30, 50 18 C53 24, 48 39, 32 42 C22 43, 16 36, 15 28 Z" fill="#f7de45"/>
+        <path d="M17 29 C28 38, 43 38, 52 29 C53 35, 46 47, 31 48 C20 48, 15 41, 15 33 Z" fill="#f2cf2c"/>
+        <path d="M18 35 C27 45, 41 47, 50 40 C50 46, 42 54, 29 53 C20 52, 16 45, 16 38 Z" fill="#ebd038"/>
+      </g>
+      <circle cx="51" cy="18" r="2" fill="#4a3a08"/>
+      <circle cx="52" cy="29" r="2" fill="#4a3a08"/>
+      <circle cx="50" cy="40" r="2" fill="#4a3a08"/>
+    </svg>`
+  };
+
+  const FRUIT_CN = {
+    grape: "葡萄",
+    cherry: "樱桃",
+    watermelon: "西瓜",
+    banana: "香蕉"
+  };
+
+  const TARGET_LEVELS = [
+    {
+      name: "水果各归各位",
+      start: [
+        ["grape", "watermelon", "banana"],
+        ["grape", "cherry", "banana"],
+        ["cherry", "cherry", "watermelon"],
+        ["banana", "grape", "watermelon"]
+      ],
+      target: [
+        ["grape", "grape", "grape"],
+        ["cherry", "cherry", "cherry"],
+        ["watermelon", "watermelon", "watermelon"],
+        ["banana", "banana", "banana"]
+      ]
+    },
+    {
+      name: "交叉换位",
+      start: [
+        ["banana", "grape", "cherry"],
+        ["watermelon", "banana", "grape"],
+        ["cherry", "watermelon", "banana"],
+        ["grape", "cherry", "watermelon"]
+      ],
+      target: [
+        ["watermelon", "watermelon", "watermelon"],
+        ["banana", "banana", "banana"],
+        ["grape", "grape", "grape"],
+        ["cherry", "cherry", "cherry"]
+      ]
+    },
+    {
+      name: "水果彩虹塔",
+      start: [
+        ["grape", "grape", "grape"],
+        ["cherry", "cherry", "cherry"],
+        ["watermelon", "watermelon", "watermelon"],
+        ["banana", "banana", "banana"]
+      ],
+      target: [
+        ["grape", "cherry", "watermelon"],
+        ["banana", "grape", "cherry"],
+        ["watermelon", "banana", "grape"],
+        ["cherry", "watermelon", "banana"]
+      ]
+    },
+    {
+      name: "双色层叠",
+      start: [
+        ["cherry", "banana", "watermelon"],
+        ["grape", "watermelon", "banana"],
+        ["banana", "cherry", "grape"],
+        ["watermelon", "grape", "cherry"]
+      ],
+      target: [
+        ["grape", "grape", "banana"],
+        ["banana", "banana", "grape"],
+        ["cherry", "cherry", "watermelon"],
+        ["watermelon", "watermelon", "cherry"]
+      ]
+    }
+  ];
+
+  const SORT_LEVELS = [
+    {
+      name: "经典混装 · 第1关",
+      start: [
+        ["grape", "watermelon", "banana"],
+        ["grape", "cherry", "banana"],
+        ["cherry", "cherry", "watermelon"],
+        ["banana", "grape", "watermelon"]
+      ]
+    },
+    {
+      name: "错落有致 · 第2关",
+      start: [
+        ["banana", "cherry", "watermelon"],
+        ["grape", "banana", "cherry"],
+        ["watermelon", "grape", "banana"],
+        ["cherry", "watermelon", "grape"]
+      ]
+    },
+    {
+      name: "高难乱序 · 第3关",
+      start: [
+        ["watermelon", "grape", "banana"],
+        ["banana", "watermelon", "cherry"],
+        ["grape", "cherry", "watermelon"],
+        ["cherry", "banana", "grape"]
+      ]
+    }
+  ];
+
+  const MAX_COL_HEIGHT = 5;
+  const COL_X = [15.5, 38.5, 61.5, 84.5];
+  const TOP_Y = 8.2;
+  const ROW_Y = [88.5, 72.2, 55.9, 39.6, 23.3];
+
+  let mode = "target";
+  let levelIdx = 0;
+  let cols = [[], [], [], []];
+  let discSeq = 0;
+  let selectedCol = -1;
+  let activeDrag = null;
+  let isAnimating = false;
+  let locked = false;
+  let moves = 0;
+  let history = [];
+  let soundOn = true;
+  let audioCtx = null;
+  let stars = 0;
+
+  const board = document.getElementById("board");
+  const boardInner = document.getElementById("boardInner");
+  const stageCard = document.getElementById("stageCard");
+  const discLayer = document.getElementById("discLayer");
+  const starCountEl = document.getElementById("starCount");
+  const levelTitle = document.getElementById("levelTitle");
+  const moveCount = document.getElementById("moveCount");
+  const levelHint = document.getElementById("levelHint");
+  const targetBox = document.getElementById("targetBox");
+  const miniBoard = document.getElementById("miniBoard");
+  const btnUndo = document.getElementById("btnUndo");
+  const btnReset = document.getElementById("btnReset");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnNext = document.getElementById("btnNext");
+  const btnHint = document.getElementById("btnHint");
+  const btnSound = document.getElementById("btnSound");
+  const btnFullscreen = document.getElementById("btnFullscreen");
+  const modeTarget = document.getElementById("modeTarget");
+  const modeSort = document.getElementById("modeSort");
+  const winModal = document.getElementById("winModal");
+  const winTitle = document.getElementById("winTitle");
+  const winDesc = document.getElementById("winDesc");
+  const btnReplay = document.getElementById("btnReplay");
+  const btnNextLevel = document.getElementById("btnNextLevel");
+
+  function syncStarsDisplay(delta = 0) {
+    if (window.KidsCommon && typeof window.KidsCommon.getStars === "function") {
+      stars = window.KidsCommon.getStars();
+    } else if (delta > 0) {
+      stars += delta;
+    }
+    starCountEl.textContent = String(stars);
+  }
+
+  function awardStar() {
+    if (window.KidsCommon && typeof window.KidsCommon.addStars === "function") {
+      window.KidsCommon.addStars(1);
+      stars = typeof window.KidsCommon.getStars === "function" ? window.KidsCommon.getStars() : stars + 1;
+    } else {
+      stars += 1;
+    }
+    starCountEl.textContent = String(stars);
+  }
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function playTone(freq = 320, duration = 0.08, type = "triangle", gainVal = 0.14) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(60, freq * 0.72), ctx.currentTime + duration);
+      g.gain.setValueAtTime(gainVal, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    } catch (_) {}
+  }
+
+  function playWinSound() {
+    if (!soundOn) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      setTimeout(() => playTone(f, 0.22, "sine", 0.16), i * 110);
+    });
+  }
+
+  function speakZh(text) {
+    if (!soundOn || !("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "zh-CN";
+      utter.rate = 0.96;
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const zhVoice = voices.find((v) => /zh[-_]?CN|cmn|mandarin|chinese/i.test(v.lang || v.name || ""));
+      if (zhVoice) utter.voice = zhVoice;
+      window.speechSynthesis.speak(utter);
+    } catch (_) {}
+  }
+
+  function triggerGentleError(msg) {
+    playTone(165, 0.14, "sawtooth", 0.08);
+    board.classList.remove("shake");
+    void board.offsetWidth;
+    board.classList.add("shake");
+    setTimeout(() => board.classList.remove("shake"), 340);
+    if (msg) speakZh(msg);
+  }
+
+  function getLevels() {
+    return mode === "target" ? TARGET_LEVELS : SORT_LEVELS;
+  }
+
+  function setDiscPos(el, xPct, yPct) {
+    el.style.left = xPct + "%";
+    el.style.top = yPct + "%";
+  }
+
+  function findDiscPos(el) {
+    for (let c = 0; c < 4; c++) {
+      const r = cols[c].findIndex((item) => item.el === el);
+      if (r !== -1) return { c, r };
+    }
+    return { c: -1, r: -1 };
+  }
+
+  function cleanupGhostAndDrag() {
+    if (!activeDrag) return;
+    const st = activeDrag;
+    activeDrag = null;
+    if (st.ghost && st.ghost.parentNode) {
+      st.ghost.parentNode.removeChild(st.ghost);
+    }
+    if (st.disc && st.disc.el) {
+      st.disc.el.style.opacity = "";
+      st.disc.el.classList.remove("dragging");
+      if (!isAnimating && !locked) {
+        const pos = findDiscPos(st.disc.el);
+        if (pos.c !== -1 && pos.r !== -1) {
+          setDiscPos(st.disc.el, COL_X[pos.c], ROW_Y[pos.r]);
+        }
+      }
+    }
+    updateHighlights(-1);
+    refreshDiscStates();
+  }
+
+  function refreshDiscStates() {
+    for (let c = 0; c < 4; c++) {
+      cols[c].forEach((d, r) => {
+        const isTop = r === cols[c].length - 1;
+        d.el.classList.toggle("locked", !isTop);
+        d.el.classList.toggle("selected", selectedCol === c && isTop);
+      });
+    }
+  }
+
+  function loadLevel(idx) {
+    cleanupGhostAndDrag();
+    const levels = getLevels();
+    levelIdx = (idx + levels.length) % levels.length;
+    const lv = levels[levelIdx];
+
+    discLayer.innerHTML = "";
+    cols = [[], [], [], []];
+    selectedCol = -1;
+    isAnimating = false;
+    locked = false;
+    moves = 0;
+    history = [];
+    board.classList.remove("celebrate");
+    updateHighlights(-1);
+    moveCount.textContent = "0";
+    btnUndo.disabled = true;
+
+    levelTitle.textContent = `第 ${levelIdx + 1} / ${levels.length} 关 · ${lv.name}`;
+    levelHint.textContent = mode === "target"
+      ? "每种水果 3 颗 · 每列最多 5 颗（含 2 格调配位）"
+      : "把相同的 3 颗水果归到同一列";
+
+    if (mode === "target") {
+      targetBox.style.display = "flex";
+      miniBoard.innerHTML = "";
+      lv.target.forEach((col) => {
+        const mc = document.createElement("div");
+        mc.className = "mini-col";
+        col.forEach((t) => {
+          const md = document.createElement("div");
+          md.className = "mini-disc";
+          md.innerHTML = FRUIT_SVG[t];
+          mc.appendChild(md);
+        });
+        miniBoard.appendChild(mc);
+      });
+    } else {
+      targetBox.style.display = "none";
+    }
+
+    lv.start.forEach((colTypes, c) => {
+      colTypes.forEach((type, r) => {
+        const el = document.createElement("div");
+        el.className = "disc";
+        el.innerHTML = FRUIT_SVG[type];
+        setDiscPos(el, COL_X[c], ROW_Y[r]);
+        bindDiscPointer(el);
+        discLayer.appendChild(el);
+        cols[c].push({ id: ++discSeq, type, el });
+      });
+    });
+
+    refreshDiscStates();
+    winModal.classList.remove("open");
+  }
+
+  function updateHighlights(hoverCol = -1) {
+    const activeSource = activeDrag ? activeDrag.fromCol : selectedCol;
+    for (let i = 0; i < 4; i++) {
+      const hl = document.getElementById("hl-" + i);
+      const canDrop = activeSource !== -1 && i !== activeSource && cols[i].length < MAX_COL_HEIGHT;
+      hl.classList.toggle("show", canDrop);
+      hl.classList.toggle("hover", canDrop && i === hoverCol);
+    }
+  }
+
+  function clearSelection() {
+    if (selectedCol !== -1 && cols[selectedCol].length > 0) {
+      const r = cols[selectedCol].length - 1;
+      const top = cols[selectedCol][r];
+      top.el.style.transition = "top 0.15s ease-out";
+      setDiscPos(top.el, COL_X[selectedCol], ROW_Y[r]);
+    }
+    selectedCol = -1;
+    refreshDiscStates();
+    updateHighlights(-1);
+  }
+
+  function animateMove(disc, fromCol, fromRow, toCol, toRow, skipLift, onDone) {
+    isAnimating = true;
+    const el = disc.el;
+    el.classList.remove("selected", "dragging");
+
+    const step1 = skipLift ? 0 : 120;
+    const step2 = Math.max(100, Math.abs(toCol - fromCol) * 95);
+    const step3 = 140;
+
+    const goHorizontal = () => {
+      playTone(260, 0.06, "triangle", 0.1);
+      el.style.transition = `left ${step2}ms ease-in-out`;
+      setDiscPos(el, COL_X[toCol], TOP_Y);
+
+      setTimeout(() => {
+        el.style.transition = `top ${step3}ms cubic-bezier(0.3, 0.9, 0.4, 1.05)`;
+        setDiscPos(el, COL_X[toCol], ROW_Y[toRow]);
+
+        setTimeout(() => {
+          playTone(190, 0.09, "sine", 0.18);
+          el.style.transition = "";
+          isAnimating = false;
+          refreshDiscStates();
+          onDone();
+        }, step3);
+      }, step2);
+    };
+
+    if (skipLift) {
+      el.style.transition = "top 0.08s ease-out";
+      setDiscPos(el, COL_X[fromCol], TOP_Y);
+      setTimeout(goHorizontal, 70);
+    } else {
+      el.style.transition = `top ${step1}ms ease-out`;
+      setDiscPos(el, COL_X[fromCol], TOP_Y);
+      setTimeout(goHorizontal, step1);
+    }
+  }
+
+  function commitMove(fromCol, toCol, skipLift = false) {
+    if (locked || fromCol === toCol || cols[fromCol].length === 0) return false;
+    if (cols[toCol].length >= MAX_COL_HEIGHT) {
+      triggerGentleError("这列已经满啦");
+      return false;
+    }
+
+    const fromRow = cols[fromCol].length - 1;
+    const toRow = cols[toCol].length;
+    const disc = cols[fromCol].pop();
+    cols[toCol].push(disc);
+
+    history.push({ fromCol, toCol });
+    moves++;
+    moveCount.textContent = String(moves);
+    btnUndo.disabled = false;
+    selectedCol = -1;
+    updateHighlights(-1);
+
+    animateMove(disc, fromCol, fromRow, toCol, toRow, skipLift, () => {
+      if (checkWin()) {
+        locked = true;
+        board.classList.add("celebrate");
+        awardStar();
+        playWinSound();
+        launchConfetti();
+        const levels = getLevels();
+        const isLast = levelIdx === levels.length - 1;
+        winTitle.textContent = isLast ? "🏆 全部通关！" : "🎉 过关啦！";
+        winDesc.textContent = `用了 ${moves} 步完成「${levels[levelIdx].name}」，获得 ⭐ +1！`;
+        btnNextLevel.textContent = isLast ? "回到第 1 关" : "下一关";
+        speakZh("太棒了，过关啦！");
+        winModal.classList.add("open");
+      }
+    });
+    return true;
+  }
+
+  function clientToBoardPct(clientX, clientY) {
+    const rect = boardInner.getBoundingClientRect();
+    const xPct = ((clientX - rect.left) / Math.max(1, rect.width)) * 100;
+    const yPct = ((clientY - rect.top) / Math.max(1, rect.height)) * 100;
+    return { xPct, yPct };
+  }
+
+  function nearestCol(xPct) {
+    let best = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < 4; i++) {
+      const dist = Math.abs(xPct - COL_X[i]);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  function createGhostForDisc(discEl, clientX, clientY) {
+    const rect = discEl.getBoundingClientRect();
+    const ghost = document.createElement("div");
+    ghost.className = "drag-ghost";
+    ghost.style.width = rect.width + "px";
+    ghost.style.height = rect.height + "px";
+    ghost.style.left = clientX + "px";
+    ghost.style.top = clientY + "px";
+    ghost.innerHTML = discEl.innerHTML;
+    document.body.appendChild(ghost);
+    return ghost;
+  }
+
+  function bindDiscPointer(el) {
+    el.addEventListener("pointerdown", (e) => {
+      ensureAudio();
+      if (locked || isAnimating || winModal.classList.contains("open")) return;
+      if (activeDrag) return; // single-pointer lock
+
+      const { c, r } = findDiscPos(el);
+      if (c === -1 || r !== cols[c].length - 1) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch (_) {}
+
+      const disc = cols[c][r];
+      const { xPct, yPct } = clientToBoardPct(e.clientX, e.clientY);
+
+      activeDrag = {
+        pointerId: e.pointerId,
+        disc,
+        fromCol: c,
+        fromRow: r,
+        startX: e.clientX,
+        startY: e.clientY,
+        curXPct: xPct,
+        curYPct: yPct,
+        draggingActive: false,
+        hoverCol: -1,
+        ghost: null
+      };
+
+      el.style.transition = "";
+      el.classList.add("dragging");
+      playTone(390, 0.06, "triangle", 0.12);
+      updateHighlights(-1);
+    });
+
+    el.addEventListener("pointermove", (e) => {
+      if (!activeDrag || activeDrag.pointerId !== e.pointerId) return;
+      const dx = e.clientX - activeDrag.startX;
+      const dy = e.clientY - activeDrag.startY;
+      if (!activeDrag.draggingActive && Math.hypot(dx, dy) > 11) {
+        activeDrag.draggingActive = true;
+        activeDrag.ghost = createGhostForDisc(el, e.clientX, e.clientY);
+        el.style.opacity = "0.25";
+        speakZh(FRUIT_CN[activeDrag.disc.type] || "");
+      }
+      if (!activeDrag.draggingActive) return;
+
+      if (activeDrag.ghost) {
+        activeDrag.ghost.style.left = e.clientX + "px";
+        activeDrag.ghost.style.top = e.clientY + "px";
+      }
+
+      const { xPct, yPct } = clientToBoardPct(e.clientX, e.clientY);
+      const clampedX = Math.max(8, Math.min(92, xPct));
+      const clampedY = Math.max(TOP_Y, Math.min(ROW_Y[activeDrag.fromRow], yPct));
+
+      activeDrag.curXPct = clampedX;
+      activeDrag.curYPct = clampedY;
+      setDiscPos(el, clampedX, clampedY);
+
+      const hc = nearestCol(clampedX);
+      const validTarget = hc !== activeDrag.fromCol && cols[hc].length < MAX_COL_HEIGHT;
+      activeDrag.hoverCol = validTarget ? hc : -1;
+      updateHighlights(activeDrag.hoverCol);
+    });
+
+    const finishPointer = (e) => {
+      if (!activeDrag || activeDrag.pointerId !== e.pointerId) return;
+      const st = activeDrag;
+      activeDrag = null;
+
+      if (st.ghost && st.ghost.parentNode) {
+        st.ghost.parentNode.removeChild(st.ghost);
+      }
+      el.style.opacity = "";
+      el.classList.remove("dragging");
+
+      if (st.draggingActive) {
+        if (st.hoverCol !== -1) {
+          commitMove(st.fromCol, st.hoverCol, true);
+        } else {
+          el.style.transition = "left 0.14s ease-out, top 0.14s ease-out";
+          setDiscPos(el, COL_X[st.fromCol], ROW_Y[st.fromRow]);
+          setTimeout(() => { el.style.transition = ""; }, 150);
+          updateHighlights(-1);
+          refreshDiscStates();
+        }
+        return;
+      }
+
+      // Tap / click behavior
+      if (selectedCol === st.fromCol) {
+        clearSelection();
+        playTone(280, 0.05, "triangle", 0.08);
+      } else if (selectedCol !== -1 && selectedCol !== st.fromCol) {
+        if (!commitMove(selectedCol, st.fromCol, false)) {
+          clearSelection();
+          selectedCol = st.fromCol;
+          el.style.transition = "top 0.14s ease-out";
+          setDiscPos(el, COL_X[st.fromCol], TOP_Y);
+          refreshDiscStates();
+          updateHighlights(-1);
+        }
+      } else {
+        clearSelection();
+        selectedCol = st.fromCol;
+        el.style.transition = "top 0.14s ease-out";
+        setDiscPos(el, COL_X[st.fromCol], TOP_Y);
+        speakZh(FRUIT_CN[st.disc.type] || "");
+        refreshDiscStates();
+        updateHighlights(-1);
+      }
+    };
+
+    el.addEventListener("pointerup", finishPointer);
+    el.addEventListener("pointercancel", finishPointer);
+    el.addEventListener("lostpointercapture", finishPointer);
+  }
+
+  window.addEventListener("blur", cleanupGhostAndDrag);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) cleanupGhostAndDrag();
+  });
+
+  boardInner.addEventListener("pointerdown", (e) => {
+    ensureAudio();
+    if (locked || isAnimating || winModal.classList.contains("open")) return;
+    if (selectedCol === -1) return;
+    const { xPct } = clientToBoardPct(e.clientX, e.clientY);
+    const targetCol = nearestCol(xPct);
+    if (targetCol !== selectedCol) {
+      if (!commitMove(selectedCol, targetCol, false)) {
+        triggerGentleError("这列已经满啦");
+      }
+    } else {
+      clearSelection();
+    }
+  });
+
+  function checkWin() {
+    if (mode === "target") {
+      const target = TARGET_LEVELS[levelIdx].target;
+      for (let c = 0; c < 4; c++) {
+        if (cols[c].length !== target[c].length) return false;
+        for (let r = 0; r < target[c].length; r++) {
+          if (cols[c][r].type !== target[c][r]) return false;
+        }
+      }
+      return true;
+    } else {
+      const seen = new Set();
+      for (let c = 0; c < 4; c++) {
+        if (cols[c].length !== 3) return false;
+        const t = cols[c][0].type;
+        if (seen.has(t)) return false;
+        seen.add(t);
+        for (let r = 1; r < cols[c].length; r++) {
+          if (cols[c][r].type !== t) return false;
+        }
+      }
+      return true;
+    }
+  }
+
+  function undo() {
+    if (locked || isAnimating || history.length === 0) return;
+    if (selectedCol !== -1) clearSelection();
+    const last = history.pop();
+    const fromCol = last.toCol;
+    const toCol = last.fromCol;
+    const fromRow = cols[fromCol].length - 1;
+    const toRow = cols[toCol].length;
+    const disc = cols[fromCol].pop();
+    cols[toCol].push(disc);
+    moves = Math.max(0, moves - 1);
+    moveCount.textContent = String(moves);
+    btnUndo.disabled = history.length === 0;
+    animateMove(disc, fromCol, fromRow, toCol, toRow, false, () => {});
+  }
+
+  function showHint() {
+    if (locked || isAnimating) return;
+    for (let from = 0; from < 4; from++) {
+      if (cols[from].length === 0) continue;
+      for (let to = 0; to < 4; to++) {
+        if (from === to) continue;
+        if (cols[to].length < MAX_COL_HEIGHT) {
+          clearSelection();
+          selectedCol = from;
+          const r = cols[from].length - 1;
+          const top = cols[from][r];
+          top.el.style.transition = "top 0.14s ease-out";
+          setDiscPos(top.el, COL_X[from], TOP_Y);
+          refreshDiscStates();
+          updateHighlights(to);
+          speakZh(`可以把${FRUIT_CN[top.type] || "水果"}滑到第${to + 1}列`);
+          return;
+        }
+      }
+    }
+  }
+
+  function launchConfetti() {
+    const canvas = document.getElementById("confetti");
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const colors = ["#2ECC71", "#FF9F43", "#FF6B6B", "#f2cf2c", "#8b34b0", "#4aa3df"];
+    const pieces = Array.from({ length: 75 }, () => ({
+      x: Math.random() * canvas.width,
+      y: -20 - Math.random() * 140,
+      w: 7 + Math.random() * 7,
+      h: 5 + Math.random() * 6,
+      vx: (Math.random() - 0.5) * 4,
+      vy: 3 + Math.random() * 4.5,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.25,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    }));
+    let frame = 0;
+    function tick() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pieces.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+      frame++;
+      if (frame < 130) requestAnimationFrame(tick);
+      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    tick();
+  }
+
+  function syncBoardLayout() {
+    const availH = Math.max(220, stageCard.clientHeight - 28);
+    const availW = Math.max(200, stageCard.clientWidth - 28);
+    // Board ratio is width : height = 4 : 4.45
+    const maxWByH = (availH * 4) / 4.45;
+    const targetW = Math.max(200, Math.min(440, availW, maxWByH));
+    board.style.width = targetW + "px";
+
+    for (let c = 0; c < 4; c++) {
+      cols[c].forEach((d, r) => {
+        if (activeDrag && activeDrag.disc === d && activeDrag.draggingActive) return;
+        const isSelectedTop = selectedCol === c && r === cols[c].length - 1;
+        setDiscPos(d.el, COL_X[c], isSelectedTop ? TOP_Y : ROW_Y[r]);
+      });
+    }
+  }
+
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(() => syncBoardLayout());
+    ro.observe(stageCard);
+  }
+  window.addEventListener("resize", syncBoardLayout);
+
+  btnUndo.addEventListener("click", undo);
+  btnReset.addEventListener("click", () => loadLevel(levelIdx));
+  btnPrev.addEventListener("click", () => loadLevel(levelIdx - 1));
+  btnNext.addEventListener("click", () => loadLevel(levelIdx + 1));
+  btnHint.addEventListener("click", showHint);
+
+  btnSound.addEventListener("click", () => {
+    soundOn = !soundOn;
+    btnSound.textContent = soundOn ? "🔊 语音" : "🔇 静音";
+    if (!soundOn && "speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    } else if (soundOn) {
+      ensureAudio();
+      speakZh("语音已开启");
+    }
+  });
+
+  btnFullscreen.addEventListener("click", async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (_) {}
+  });
+
+  modeTarget.addEventListener("click", () => {
+    mode = "target";
+    modeTarget.classList.add("active");
+    modeSort.classList.remove("active");
+    loadLevel(0);
+    syncBoardLayout();
+  });
+
+  modeSort.addEventListener("click", () => {
+    mode = "sort";
+    modeSort.classList.add("active");
+    modeTarget.classList.remove("active");
+    loadLevel(0);
+    syncBoardLayout();
+  });
+
+  btnReplay.addEventListener("click", () => loadLevel(levelIdx));
+  btnNextLevel.addEventListener("click", () => loadLevel(levelIdx + 1));
+
+  syncStarsDisplay(0);
+  loadLevel(0);
+  syncBoardLayout();
+})();
+</script>
+</body>
+</html>

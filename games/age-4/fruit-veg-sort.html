@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>蔬果分类乐</title>
+  <meta name="game-icon" content="🧺" />
+  <meta name="game-desc" content="30秒蔬果分类与PK" />
+  <style>
+    :root {
+      --bg: #F5F0E1;
+      --card: #FFFFFF;
+      --ink: #5A4E3C;
+      --muted: #8C7B65;
+      --orange: #FF9F43;
+      --orange-dark: #D97D25;
+      --veg: #2ECC71;
+      --veg-dark: #23A359;
+      --bad: #FF6B6B;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      padding: 12px;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.92);
+      border: 4px solid #E6DEC8;
+      border-radius: 28px;
+      box-shadow: 0 14px 36px rgba(90, 78, 60, 0.14);
+      overflow: hidden;
+    }
+
+    /* 顶部功能栏：左侧预留给 common.js 插入 🏠 返回按钮 */
+    header.top-bar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #FFFFFF;
+      border-bottom: 2px solid #EDE6D4;
+      flex-shrink: 0;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-area h1 {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: #FFFBEB;
+      border: 2px solid #FDE68A;
+      color: #D97D25;
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .pill.timer {
+      background: #FAF6EB;
+      border-color: #E6DEC8;
+      color: var(--ink);
+    }
+
+    .pill.timer.urgent {
+      background: #FFECEC;
+      border-color: #FF6B6B;
+      color: #D93838;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 7px 12px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      background: #E6DEC8;
+      color: var(--ink);
+      box-shadow: 0 3px 0 #CFC3A6;
+      white-space: nowrap;
+      touch-action: manipulation;
+      font-family: inherit;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #CFC3A6;
+    }
+
+    .btn-primary {
+      background: var(--orange);
+      color: #FFF;
+      box-shadow: 0 3px 0 var(--orange-dark);
+    }
+    .btn-primary:active {
+      box-shadow: 0 1px 0 var(--orange-dark);
+    }
+
+    .btn-sound.on {
+      background: var(--veg);
+      color: #FFF;
+      box-shadow: 0 3px 0 var(--veg-dark);
+    }
+
+    /* 独立目标引导条 */
+    .target-bar {
+      padding: 9px 14px;
+      background: #FAF6EB;
+      border-bottom: 2px solid #EDE6D4;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .target-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 18px;
+      border-radius: 999px;
+      background: #FFF3E0;
+      border: 2.5px solid #FF9F43;
+      box-shadow: 0 4px 12px rgba(255, 159, 67, 0.16);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.12s;
+    }
+
+    .target-box:active {
+      transform: scale(0.96);
+    }
+
+    .target-box.veg-mode {
+      background: #EAFAF1;
+      border-color: var(--veg);
+      box-shadow: 0 4px 12px rgba(46, 204, 113, 0.16);
+    }
+
+    .target-box * {
+      pointer-events: none;
+    }
+
+    .target-emoji {
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .target-name {
+      font-size: clamp(16px, 4.2vw, 21px);
+      font-weight: 900;
+      color: #D97D25;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .target-box.veg-mode .target-name {
+      color: #1E8449;
+    }
+
+    .target-speak {
+      font-size: 15px;
+      opacity: 0.75;
+    }
+
+    /* 舞台容器：支持单人全宽 & 双人左右分屏 PK */
+    .stages-wrap {
+      flex: 1;
+      min-height: 240px;
+      width: 100%;
+      display: flex;
+      flex-direction: row;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage-pane {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage-pane.hidden {
+      display: none;
+    }
+
+    .pk-divider {
+      width: 4px;
+      background: #E6DEC8;
+      flex-shrink: 0;
+    }
+
+    .pk-divider.hidden {
+      display: none;
+    }
+
+    .pk-score-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 8px;
+      font-size: clamp(14px, 3.6vw, 18px);
+      font-weight: 900;
+      flex-shrink: 0;
+      border-bottom: 2px solid rgba(90, 78, 60, 0.08);
+    }
+
+    .pk-score-bar.hidden {
+      display: none;
+    }
+
+    .pk-score-bar.p1 {
+      background: #FFF2F2;
+      color: #D94848;
+    }
+
+    .pk-score-bar.p2 {
+      background: #EEF6FF;
+      color: #2B6CB0;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 200px;
+      overflow: hidden;
+      touch-action: none;
+      background:
+        radial-gradient(circle at 18% 14%, rgba(255, 255, 255, 0.85), transparent 36%),
+        radial-gradient(circle at 82% 20%, rgba(255, 248, 225, 0.8), transparent 40%),
+        linear-gradient(180deg, #ECF7FF 0%, #F5F0E1 78%, #E6DEC8 100%);
+    }
+
+    .cloud {
+      position: absolute;
+      top: 12px;
+      font-size: 32px;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .item {
+      position: absolute;
+      top: 0;
+      left: 0;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #FFFFFF;
+      border: 3px solid #F0E8D5;
+      box-shadow: 0 8px 18px rgba(90, 78, 60, 0.14);
+      cursor: pointer;
+      touch-action: none;
+      will-change: transform;
+      transition: opacity 0.2s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .item.hit-ok {
+      background: #EAFAF1;
+      border-color: var(--veg);
+      opacity: 0;
+    }
+
+    .item.hit-bad {
+      background: #FFECEC;
+      border-color: var(--bad);
+      animation: shake 0.28s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { margin-left: 0; }
+      25% { margin-left: -6px; }
+      75% { margin-left: 6px; }
+    }
+
+    .pop-text {
+      position: absolute;
+      font-size: clamp(14px, 3.8vw, 19px);
+      font-weight: 900;
+      pointer-events: none;
+      z-index: 30;
+      white-space: nowrap;
+      animation: popUp 0.65s ease-out forwards;
+      text-shadow: 0 2px 8px rgba(255, 255, 255, 0.96);
+    }
+
+    @keyframes popUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.85); }
+      100% { opacity: 0; transform: translate(-50%, -44px) scale(1.12); }
+    }
+
+    /* 开始 / 结算弹窗 */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(90, 78, 60, 0.38);
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 410px;
+      background: #FFFFFF;
+      border: 4px solid #E6DEC8;
+      border-radius: 28px;
+      padding: 20px 18px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(90, 78, 60, 0.24);
+      max-height: 92%;
+      overflow-y: auto;
+    }
+
+    .card-hero {
+      font-size: 42px;
+      line-height: 1.1;
+      margin-bottom: 6px;
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .card p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+      font-weight: 600;
+    }
+
+    .pk-result-box {
+      display: flex;
+      justify-content: space-around;
+      gap: 10px;
+      margin: 0 0 14px;
+      padding: 10px;
+      border-radius: 18px;
+      background: #FAF6EB;
+      border: 2px solid #EDE6D4;
+    }
+
+    .pk-result-box.hidden {
+      display: none;
+    }
+
+    .pk-res-item {
+      flex: 1;
+      padding: 6px;
+      border-radius: 12px;
+      font-weight: 900;
+    }
+
+    .pk-res-item.p1 { background: #FFF2F2; color: #D94848; }
+    .pk-res-item.p2 { background: #EEF6FF; color: #2B6CB0; }
+
+    .section-label {
+      text-align: left;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+      margin: 0 0 6px 2px;
+    }
+
+    .choice-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .choice-chip {
+      flex: 1;
+      padding: 10px 8px;
+      border-radius: 16px;
+      border: 2.5px solid #E6DEC8;
+      background: #FAF6EB;
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 14.5px;
+      cursor: pointer;
+      touch-action: manipulation;
+      font-family: inherit;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+    }
+
+    .choice-chip:active {
+      transform: scale(0.95);
+    }
+
+    .choice-chip.active-play {
+      background: #FFF3E0;
+      border-color: var(--orange);
+      color: #D97D25;
+    }
+
+    .choice-chip.active-fruit {
+      background: #FFF3E0;
+      border-color: var(--orange);
+      color: #D97D25;
+    }
+
+    .choice-chip.active-veg {
+      background: #EAFAF1;
+      border-color: var(--veg);
+      color: #1E8449;
+    }
+
+    .choice-chip.active-speed {
+      background: #5A4E3C;
+      border-color: #5A4E3C;
+      color: #FFF;
+    }
+
+    .start-btn {
+      width: 100%;
+      padding: 13px;
+      font-size: 18px;
+      border-radius: 18px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 8px; }
+      header.top-bar { padding: 8px 10px; gap: 6px; }
+      .title-area h1 { font-size: 0.96rem; }
+      .controls { margin-left: 0; width: 100%; justify-content: space-between; }
+      .pill { font-size: 13px; padding: 5px 9px; }
+      .btn { font-size: 13px; padding: 6px 10px; }
+      .target-bar { padding: 7px 10px; }
+      .target-box { padding: 6px 14px; }
+      .card { padding: 18px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="top-bar">
+      <div class="title-area">
+        <h1>🧺 蔬果分类乐</h1>
+      </div>
+
+      <div class="controls">
+        <span class="pill">⭐ <span id="starCount">0</span></span>
+        <span class="pill timer" id="timerPill">⏱ <span id="timeLeft">30</span>s</span>
+        <button class="btn btn-sound on" id="voiceToggleBtn" type="button">🔊 语音</button>
+        <button class="btn" id="menuBtn" type="button">🔄 换模式</button>
+      </div>
+    </header>
+
+    <div class="target-bar">
+      <div class="target-box" id="speakTargetBtn" title="点一下再听一遍">
+        <span class="target-emoji" id="targetEmoji">🍎</span>
+        <span class="target-name" id="targetName">请点出所有【水果】</span>
+        <span class="target-speak">🔊</span>
+      </div>
+    </div>
+
+    <div class="stages-wrap" id="stagesWrap">
+      <!-- 左侧舞台（单人模式占满全屏，PK模式为红方） -->
+      <div class="stage-pane" id="paneLeft">
+        <div class="pk-score-bar p1 hidden" id="pkBarLeft">
+          <span>🔴 左边宝宝</span>
+          <span id="scoreLeft">0 分</span>
+        </div>
+        <main class="stage" id="stageLeft">
+          <span class="cloud" style="left: 10%;">☁️</span>
+        </main>
+      </div>
+
+      <div class="pk-divider hidden" id="pkDivider"></div>
+
+      <!-- 右侧舞台（仅 PK 模式显示，为蓝方） -->
+      <div class="stage-pane hidden" id="paneRight">
+        <div class="pk-score-bar p2" id="pkBarRight">
+          <span>🔵 右边宝宝</span>
+          <span id="scoreRight">0 分</span>
+        </div>
+        <main class="stage" id="stageRight">
+          <span class="cloud" style="right: 10%;">☁️</span>
+        </main>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="card">
+        <div class="card-hero" id="cardHero">🧺🍎🥕</div>
+        <h2 id="overlayTitle">蔬果分类乐</h2>
+        <p id="overlayDesc">每局 30 秒，双人 PK 两边水果和蔬菜数量一样多，但顺序与位置完全不同哦！</p>
+
+        <div class="pk-result-box hidden" id="pkResultBox">
+          <div class="pk-res-item p1">
+            <div>🔴 左边宝宝</div>
+            <div id="pkResLeft" style="font-size:22px;margin-top:2px;">0 分</div>
+          </div>
+          <div class="pk-res-item p2">
+            <div>🔵 右边宝宝</div>
+            <div id="pkResRight" style="font-size:22px;margin-top:2px;">0 分</div>
+          </div>
+        </div>
+
+        <div class="section-label">游玩模式</div>
+        <div class="choice-row" id="playRow">
+          <button class="choice-chip active-play" data-play="single" type="button">👤 单人模式</button>
+          <button class="choice-chip" data-play="pk" type="button">⚔️ 双人PK</button>
+        </div>
+
+        <div class="section-label">找出哪一类</div>
+        <div class="choice-row" id="modeRow">
+          <button class="choice-chip active-fruit" data-mode="fruit" type="button">🍎 找出水果</button>
+          <button class="choice-chip" data-mode="veg" type="button">🥕 找出蔬菜</button>
+        </div>
+
+        <div class="section-label">下落速度</div>
+        <div class="choice-row" id="speedRow">
+          <button class="choice-chip active-speed" data-speed="0.85" type="button">慢速</button>
+          <button class="choice-chip" data-speed="1.15" type="button">适中</button>
+          <button class="choice-chip" data-speed="1.5" type="button">稍快</button>
+        </div>
+
+        <button class="btn btn-primary start-btn" id="startBtn" type="button">开始 30 秒挑战</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    const ROUND_SECONDS = 30;
+
+    const FRUITS = [
+      { name: '苹果', emoji: '🍎', cat: 'fruit' },
+      { name: '香蕉', emoji: '🍌', cat: 'fruit' },
+      { name: '葡萄', emoji: '🍇', cat: 'fruit' },
+      { name: '西瓜', emoji: '🍉', cat: 'fruit' },
+      { name: '草莓', emoji: '🍓', cat: 'fruit' },
+      { name: '橘子', emoji: '🍊', cat: 'fruit' },
+      { name: '桃子', emoji: '🍑', cat: 'fruit' },
+      { name: '菠萝', emoji: '🍍', cat: 'fruit' }
+    ];
+
+    const VEGS = [
+      { name: '胡萝卜', emoji: '🥕', cat: 'veg' },
+      { name: '西兰花', emoji: '🥦', cat: 'veg' },
+      { name: '玉米', emoji: '🌽', cat: 'veg' },
+      { name: '茄子', emoji: '🍆', cat: 'veg' },
+      { name: '番茄', emoji: '🍅', cat: 'veg' },
+      { name: '黄瓜', emoji: '🥒', cat: 'veg' },
+      { name: '土豆', emoji: '🥔', cat: 'veg' },
+      { name: '白菜', emoji: '🥬', cat: 'veg' }
+    ];
+
+    const stagesWrap = document.getElementById('stagesWrap');
+    const paneRight = document.getElementById('paneRight');
+    const pkDivider = document.getElementById('pkDivider');
+    const pkBarLeft = document.getElementById('pkBarLeft');
+    const scoreLeftEl = document.getElementById('scoreLeft');
+    const scoreRightEl = document.getElementById('scoreRight');
+    const stageLeftEl = document.getElementById('stageLeft');
+    const stageRightEl = document.getElementById('stageRight');
+
+    const targetBox = document.getElementById('speakTargetBtn');
+    const targetEmojiEl = document.getElementById('targetEmoji');
+    const targetNameEl = document.getElementById('targetName');
+    const starCountEl = document.getElementById('starCount');
+    const timerPill = document.getElementById('timerPill');
+    const timeLeftEl = document.getElementById('timeLeft');
+
+    const overlay = document.getElementById('overlay');
+    const cardHero = document.getElementById('cardHero');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayDesc = document.getElementById('overlayDesc');
+    const pkResultBox = document.getElementById('pkResultBox');
+    const pkResLeft = document.getElementById('pkResLeft');
+    const pkResRight = document.getElementById('pkResRight');
+
+    const startBtn = document.getElementById('startBtn');
+    const menuBtn = document.getElementById('menuBtn');
+    const voiceToggleBtn = document.getElementById('voiceToggleBtn');
+    const playRow = document.getElementById('playRow');
+    const modeRow = document.getElementById('modeRow');
+    const speedRow = document.getElementById('speedRow');
+
+    let playMode = 'single'; // 'single' | 'pk'
+    let targetMode = 'fruit'; // 'fruit' | 'veg'
+    let speedFactor = 0.85;
+    let voiceEnabled = true;
+    let running = false;
+    let sessionStars = 0;
+    let timeLeft = ROUND_SECONDS;
+    let spawnAccumulator = 0;
+    let lastFrameTime = 0;
+    let timerId = null;
+    let rafId = null;
+    let audioCtx = null;
+
+    // 独立生成队列：保证 PK 左右两边水果与蔬菜数量相等，但顺序与具体品类不同
+    let leftQueue = [];
+    let rightQueue = [];
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function pickItems(pool, count) {
+      return Array.from({ length: count }, () => pool[Math.floor(Math.random() * pool.length)]);
+    }
+
+    function refillQueues() {
+      // 每组 5 个：随机 3 个目标 + 2 个干扰（或 2 个目标 + 3 个干扰），确保左右总量完全一致
+      const targetCount = Math.random() < 0.65 ? 3 : 2;
+      const otherCount = 5 - targetCount;
+
+      const targetPool = targetMode === 'fruit' ? FRUITS : VEGS;
+      const otherPool = targetMode === 'fruit' ? VEGS : FRUITS;
+
+      const leftBatch = shuffle([...pickItems(targetPool, targetCount), ...pickItems(otherPool, otherCount)]);
+      let rightBatch = shuffle([...pickItems(targetPool, targetCount), ...pickItems(otherPool, otherCount)]);
+
+      // 强制打散右边顺序，避免与左边类别排列一致导致抄袭
+      const leftSig = leftBatch.map(x => x.cat).join(',');
+      for (let i = 0; i < 10; i++) {
+        if (rightBatch.map(x => x.cat).join(',') !== leftSig) break;
+        rightBatch = shuffle(rightBatch);
+      }
+
+      leftQueue.push(...leftBatch);
+      rightQueue.push(...rightBatch);
+    }
+
+    function addStar(n = 1) {
+      sessionStars += n;
+      starCountEl.textContent = sessionStars;
+      if (window.KidsCommon) {
+        window.KidsCommon.addStars(n);
+      }
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(type) {
+      if (!voiceEnabled) return;
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (type === 'ok') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.linearRampToValueAtTime(165, now + 0.14);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        }
+      } catch (_) {}
+    }
+
+    let cachedZhVoice = null;
+    function findChineseVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices || voices.length === 0) return null;
+      const cnVoice = voices.find(v =>
+        /zh[-_]?cn/i.test(v.lang) ||
+        /普通话|中国大陆|huihui|yaoyao|kangkang|xiaoxiao|yunxi|ting-ting|google\s*普通话/i.test(v.name)
+      );
+      if (cnVoice) return cnVoice;
+      return voices.find(v =>
+        /^zh/i.test(v.lang) ||
+        /cmn/i.test(v.lang) ||
+        /chinese|中文|国语|國語/i.test(v.name)
+      ) || null;
+    }
+
+    if ('speechSynthesis' in window) {
+      cachedZhVoice = findChineseVoice();
+      window.speechSynthesis.onvoiceschanged = () => {
+        cachedZhVoice = findChineseVoice();
+      };
+    }
+
+    function speak(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      if (!cachedZhVoice && voices.length > 0) cachedZhVoice = findChineseVoice();
+      if (voices.length > 0 && !cachedZhVoice) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        if (cachedZhVoice) {
+          u.voice = cachedZhVoice;
+          u.lang = cachedZhVoice.lang || 'zh-CN';
+        } else {
+          u.lang = 'zh-CN';
+        }
+        u.rate = 1.02;
+        u.pitch = 1.12;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    function showPop(containerEl, x, y, text, color) {
+      const el = document.createElement('div');
+      el.className = 'pop-text';
+      el.textContent = text;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.color = color;
+      containerEl.appendChild(el);
+      setTimeout(() => el.remove(), 680);
+    }
+
+    function createStageCtrl(stageEl, scoreEl) {
+      const state = {
+        stageEl,
+        scoreEl,
+        score: 0,
+        items: [],
+        itemSize: 78,
+        laneCount: 3,
+        laneWidth: 100
+      };
+
+      state.updateLanes = () => {
+        const w = stageEl.clientWidth || 160;
+        if (w < 240) state.itemSize = 58;
+        else if (w < 460) state.itemSize = 70;
+        else state.itemSize = 82;
+
+        const padX = w < 240 ? 8 : 16;
+        const minLaneW = state.itemSize + (w < 240 ? 10 : 18);
+        state.laneCount = Math.max(2, Math.floor((w - padX) / minLaneW));
+        state.laneWidth = (w - padX) / state.laneCount;
+      };
+
+      state.pickFreeLane = (avoidLane = -1) => {
+        const minGapY = state.itemSize + 28;
+        const free = [];
+        for (let lane = 0; lane < state.laneCount; lane++) {
+          const blocked = state.items.some(it => it.lane === lane && it.y < minGapY - state.itemSize);
+          if (!blocked) free.push(lane);
+        }
+        if (!free.length) return -1;
+        const diff = free.filter(l => l !== avoidLane);
+        const candidates = diff.length > 0 ? diff : free;
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      };
+
+      state.removeItem = (item) => {
+        if (item.removed) return;
+        item.removed = true;
+        const idx = state.items.indexOf(item);
+        if (idx !== -1) state.items.splice(idx, 1);
+        item.el.remove();
+      };
+
+      state.clear = () => {
+        for (const it of state.items) {
+          it.removed = true;
+          it.el.remove();
+        }
+        state.items = [];
+      };
+
+      state.resetScore = () => {
+        state.score = 0;
+        if (state.scoreEl) state.scoreEl.textContent = '0 分';
+      };
+
+      state.spawn = (data, lane) => {
+        if (lane === -1) return;
+
+        const w = stageEl.clientWidth || 160;
+        const padX = w < 240 ? 4 : 8;
+        const sz = state.itemSize;
+        const x = padX + lane * state.laneWidth + (state.laneWidth - sz) / 2;
+
+        const el = document.createElement('div');
+        el.className = 'item';
+        el.style.width = `${sz}px`;
+        el.style.height = `${sz}px`;
+        el.style.fontSize = `${Math.round(sz * 0.58)}px`;
+        el.textContent = data.emoji;
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-label', data.name);
+
+        const item = {
+          el,
+          data,
+          lane,
+          x,
+          y: -sz,
+          vy: 108 * speedFactor,
+          locked: false,
+          cooling: false,
+          removed: false
+        };
+
+        el.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          e.preventDefault();
+          ensureAudio();
+          if (!running || item.locked || item.removed) return;
+
+          if (item.data.cat === targetMode) {
+            item.locked = true;
+            state.score += 1;
+            if (state.scoreEl) state.scoreEl.textContent = `${state.score} 分`;
+
+            if (playMode === 'single') {
+              addStar(1);
+              speak(item.data.name);
+            }
+
+            el.classList.add('hit-ok');
+            el.style.transform = `translate3d(${item.x}px, ${item.y}px, 0) scale(1.2)`;
+            playTone('ok');
+            showPop(stageEl, item.x + sz / 2, item.y + 12, `+1 ${item.data.name}`, '#2ECC71');
+            setTimeout(() => state.removeItem(item), 210);
+          } else if (!item.cooling) {
+            item.cooling = true;
+            el.classList.add('hit-bad');
+            playTone('bad');
+            const catText = item.data.cat === 'fruit' ? '水果' : '蔬菜';
+            showPop(stageEl, item.x + sz / 2, item.y + 12, `这是${catText}`, '#FF6B6B');
+            if (playMode === 'single') {
+              speak(`${item.data.name}是${catText}`);
+            }
+            setTimeout(() => {
+              if (!item.removed) {
+                el.classList.remove('hit-bad');
+                item.cooling = false;
+              }
+            }, 420);
+          }
+        });
+
+        el.style.transform = `translate3d(${item.x}px, ${item.y}px, 0)`;
+        stageEl.appendChild(el);
+        state.items.push(item);
+      };
+
+      state.step = (dt) => {
+        const h = stageEl.clientHeight;
+        for (let i = state.items.length - 1; i >= 0; i--) {
+          const it = state.items[i];
+          if (it.locked || it.removed) continue;
+          it.y += it.vy * dt;
+          it.el.style.transform = `translate3d(${it.x}px, ${it.y}px, 0)`;
+          if (it.y > h + 24) {
+            state.removeItem(it);
+          }
+        }
+      };
+
+      return state;
+    }
+
+    const leftCtrl = createStageCtrl(stageLeftEl, scoreLeftEl);
+    const rightCtrl = createStageCtrl(stageRightEl, scoreRightEl);
+
+    function updateAllLanes() {
+      leftCtrl.updateLanes();
+      if (playMode === 'pk') {
+        rightCtrl.updateLanes();
+      }
+    }
+
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(updateAllLanes).observe(stagesWrap);
+    }
+    window.addEventListener('resize', updateAllLanes);
+
+    function syncModeLayout() {
+      const isPK = playMode === 'pk';
+      paneRight.classList.toggle('hidden', !isPK);
+      pkDivider.classList.toggle('hidden', !isPK);
+      pkBarLeft.classList.toggle('hidden', !isPK);
+      updateAllLanes();
+    }
+
+    function syncTargetHUD() {
+      const modeTag = playMode === 'pk' ? '双人PK · ' : '';
+      if (targetMode === 'fruit') {
+        targetBox.classList.remove('veg-mode');
+        targetEmojiEl.textContent = '🍎';
+        targetNameEl.textContent = `${modeTag}请点出【水果】`;
+      } else {
+        targetBox.classList.add('veg-mode');
+        targetEmojiEl.textContent = '🥕';
+        targetNameEl.textContent = `${modeTag}请点出【蔬菜】`;
+      }
+    }
+
+    function spawnRoundItems() {
+      if (leftQueue.length === 0 || rightQueue.length === 0) {
+        refillQueues();
+      }
+
+      if (playMode === 'single') {
+        const lane = leftCtrl.pickFreeLane();
+        if (lane === -1) return;
+        leftCtrl.spawn(leftQueue.shift(), lane);
+      } else {
+        // 确保两边同时有空位时才成对出题，保证双方水果/蔬菜总数严格相等
+        const leftLane = leftCtrl.pickFreeLane();
+        const rightLane = rightCtrl.pickFreeLane(leftLane); // 尽量避开同一泳道位置
+        if (leftLane === -1 || rightLane === -1) return;
+
+        leftCtrl.spawn(leftQueue.shift(), leftLane);
+        rightCtrl.spawn(rightQueue.shift(), rightLane);
+      }
+    }
+
+    function stopLoop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    function loop(now) {
+      if (!running) return;
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000 || 0.016);
+      lastFrameTime = now;
+
+      spawnAccumulator += dt * speedFactor;
+      const spawnInterval = playMode === 'pk' ? 0.72 : 0.65;
+      if (spawnAccumulator >= spawnInterval) {
+        spawnAccumulator = 0;
+        spawnRoundItems();
+      }
+
+      leftCtrl.step(dt);
+      if (playMode === 'pk') {
+        rightCtrl.step(dt);
+      }
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function startGame() {
+      ensureAudio();
+      stopLoop();
+      clearInterval(timerId);
+
+      leftQueue = [];
+      rightQueue = [];
+      syncModeLayout();
+      syncTargetHUD();
+      leftCtrl.clear();
+      rightCtrl.clear();
+      leftCtrl.resetScore();
+      rightCtrl.resetScore();
+
+      timeLeft = ROUND_SECONDS;
+      timeLeftEl.textContent = String(ROUND_SECONDS);
+      timerPill.classList.remove('urgent');
+      spawnAccumulator = 0.6;
+      running = true;
+
+      pkResultBox.classList.add('hidden');
+      overlay.classList.add('hidden');
+
+      speak(targetMode === 'fruit' ? '开始，请找出水果' : '开始，请找出蔬菜');
+      spawnRoundItems();
+
+      timerId = setInterval(() => {
+        if (!running) return;
+        timeLeft -= 1;
+        timeLeftEl.textContent = String(timeLeft);
+        if (timeLeft <= 5 && timeLeft > 0) {
+          timerPill.classList.add('urgent');
+        }
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+
+      lastFrameTime = performance.now();
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function endGame() {
+      running = false;
+      stopLoop();
+      clearInterval(timerId);
+      leftCtrl.clear();
+      rightCtrl.clear();
+      leftQueue = [];
+      rightQueue = [];
+      timerPill.classList.remove('urgent');
+
+      const label = targetMode === 'fruit' ? '水果' : '蔬菜';
+
+      if (playMode === 'pk') {
+        const s1 = leftCtrl.score;
+        const s2 = rightCtrl.score;
+        pkResultBox.classList.remove('hidden');
+        pkResLeft.textContent = `${s1} 分`;
+        pkResRight.textContent = `${s2} 分`;
+
+        if (s1 > 0 || s2 > 0) {
+          addStar(3);
+        }
+
+        if (s1 > s2) {
+          cardHero.textContent = '🏆🔴🎉';
+          overlayTitle.textContent = '左边宝宝获胜！';
+          overlayDesc.textContent = `红方找对了 ${s1} 个${label}，蓝方找对了 ${s2} 个，大家都超棒！`;
+          speak('时间到，左边宝宝获胜啦！');
+        } else if (s2 > s1) {
+          cardHero.textContent = '🎉🔵🏆';
+          overlayTitle.textContent = '右边宝宝获胜！';
+          overlayDesc.textContent = `蓝方找对了 ${s2} 个${label}，红方找对了 ${s1} 个，大家都超棒！`;
+          speak('时间到，右边宝宝获胜啦！');
+        } else {
+          cardHero.textContent = '🤝🌟🎉';
+          overlayTitle.textContent = '平局啦！都很厉害！';
+          overlayDesc.textContent = `两位宝宝都找对了 ${s1} 个${label}，再来决胜一局吧！`;
+          speak('时间到，两位宝宝打平啦，都很棒！');
+        }
+      } else {
+        pkResultBox.classList.add('hidden');
+        cardHero.textContent = '🧺🌟🎉';
+        overlayTitle.textContent = '30 秒时间到！真棒！';
+        overlayDesc.textContent = `这次一共找对了 ${leftCtrl.score} 个${label}！要不要再挑战一次？`;
+        speak(`时间到，你找对了${leftCtrl.score}个${label}`);
+      }
+
+      startBtn.textContent = '再玩一局 (30秒)';
+      overlay.classList.remove('hidden');
+    }
+
+    playRow.addEventListener('click', (e) => {
+      const chip = e.target.closest('.choice-chip');
+      if (!chip) return;
+      ensureAudio();
+      playMode = chip.dataset.play;
+      playRow.querySelectorAll('.choice-chip').forEach(c => c.classList.remove('active-play'));
+      chip.classList.add('active-play');
+      syncModeLayout();
+      syncTargetHUD();
+    });
+
+    modeRow.addEventListener('click', (e) => {
+      const chip = e.target.closest('.choice-chip');
+      if (!chip) return;
+      ensureAudio();
+      targetMode = chip.dataset.mode;
+      modeRow.querySelectorAll('.choice-chip').forEach(c => {
+        c.classList.remove('active-fruit', 'active-veg');
+      });
+      chip.classList.add(targetMode === 'fruit' ? 'active-fruit' : 'active-veg');
+      syncTargetHUD();
+    });
+
+    speedRow.addEventListener('click', (e) => {
+      const chip = e.target.closest('.choice-chip');
+      if (!chip) return;
+      ensureAudio();
+      speedFactor = parseFloat(chip.dataset.speed) || 0.85;
+      speedRow.querySelectorAll('.choice-chip').forEach(c => c.classList.remove('active-speed'));
+      chip.classList.add('active-speed');
+    });
+
+    targetBox.addEventListener('click', () => {
+      ensureAudio();
+      speak(targetMode === 'fruit' ? '请找出水果' : '请找出蔬菜');
+    });
+
+    voiceToggleBtn.addEventListener('click', () => {
+      voiceEnabled = !voiceEnabled;
+      voiceToggleBtn.textContent = voiceEnabled ? '🔊 语音' : '🔇 静音';
+      voiceToggleBtn.classList.toggle('on', voiceEnabled);
+      if (!voiceEnabled && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    });
+
+    menuBtn.addEventListener('click', () => {
+      running = false;
+      stopLoop();
+      clearInterval(timerId);
+      leftCtrl.clear();
+      rightCtrl.clear();
+      leftQueue = [];
+      rightQueue = [];
+      timerPill.classList.remove('urgent');
+      pkResultBox.classList.add('hidden');
+      cardHero.textContent = '🧺🍎🥕';
+      overlayTitle.textContent = '蔬果分类乐';
+      overlayDesc.textContent = '每局 30 秒，双人 PK 两边水果和蔬菜数量一样多，但顺序与位置完全不同哦！';
+      startBtn.textContent = '开始 30 秒挑战';
+      overlay.classList.remove('hidden');
+    });
+
+    startBtn.addEventListener('click', startGame);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    });
+
+    syncModeLayout();
+    syncTargetHUD();
+  </script>
+  <script src="../../common/common.js"></script>
+</body>
+</html>

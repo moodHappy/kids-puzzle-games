@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>小熊过山车</title>
+  <meta name="game-icon" content="🎢" />
+  <meta name="game-desc" content="拼好过山车轨道冲向终点" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      padding: 12px;
+      min-height: 100vh;
+      background: #F5F0E1;
+      color: #5A4E3C;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 490;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 960px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.92);
+      border: 4px solid #E6DEC8;
+      border-radius: 28px;
+      box-shadow: 0 14px 36px rgba(90, 78, 60, 0.14);
+      overflow: hidden;
+    }
+
+    /* 顶部栏：左侧预留给 common.js 插入 🏠 返回按钮 */
+    header.top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #FFFFFF;
+      border-bottom: 2px solid #EDE6D4;
+      flex-shrink: 0;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-area h1 {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: #5A4E3C;
+      white-space: nowrap;
+    }
+
+    .star-badge {
+      background: #FFFBEB;
+      border: 2px solid #FBBF24;
+      color: #E58E26;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-left: auto;
+    }
+
+    button.btn {
+      border: none;
+      border-radius: 14px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #E6DEC8;
+      color: #5A4E3C;
+      box-shadow: 0 3px 0 #CFC3A6;
+      transition: transform 0.1s, box-shadow 0.1s;
+      font-family: inherit;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    button.btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #CFC3A6;
+    }
+
+    .btn-primary {
+      background: #FF9F43 !important;
+      color: #FFF !important;
+      box-shadow: 0 3px 0 #D97D25 !important;
+    }
+    .btn-primary:active {
+      box-shadow: 0 1px 0 #D97D25 !important;
+    }
+
+    .btn-go {
+      background: #2ECC71 !important;
+      color: #FFF !important;
+      box-shadow: 0 3px 0 #23A359 !important;
+    }
+    .btn-go:active {
+      box-shadow: 0 1px 0 #23A359 !important;
+    }
+
+    .btn-sound.on {
+      background: #2ECC71;
+      color: #FFF;
+      box-shadow: 0 3px 0 #23A359;
+    }
+
+    /* 主游戏舞台 */
+    .game-body {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .guide-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .guide-tip {
+      font-size: clamp(13.5px, 3.4vw, 17px);
+      font-weight: 800;
+      background: #FFF3E0;
+      border: 2px solid #FFE0B2;
+      padding: 6px 14px;
+      border-radius: 999px;
+      color: #8A5A1E;
+      text-align: center;
+    }
+
+    /* 过山车乐园画板区 */
+    .stage-wrap {
+      flex: 1;
+      min-height: 190px;
+      width: 100%;
+      background: linear-gradient(180deg, #E3F4FF 0%, #F2F9FF 68%, #DCF2DF 69%, #CBE8CE 100%);
+      border: 3px solid #D9E5EC;
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      padding: 8px;
+      touch-action: none;
+    }
+
+    .board-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+    }
+
+    .grid-cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .grid-cell.decor {
+      font-size: clamp(22px, 5vw, 34px);
+      opacity: 0.78;
+      pointer-events: none;
+    }
+
+    .grid-cell.missing {
+      padding: 4px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .missing-box {
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      border: 3px dashed #FF9F43;
+      background: rgba(255, 255, 255, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(18px, 4.5vw, 26px);
+      font-weight: 900;
+      color: #FF9F43;
+      pointer-events: none;
+      transition: transform 0.16s, background 0.16s, border-color 0.16s;
+    }
+
+    .grid-cell.missing.drag-over .missing-box {
+      transform: scale(1.06);
+      background: #FFEED6;
+      border-style: solid;
+    }
+
+    .grid-cell.missing.hint-glow .missing-box {
+      background: #FEF3C7;
+      box-shadow: 0 0 14px rgba(255, 159, 67, 0.75);
+      animation: pulseBox 0.8s infinite ease-in-out;
+    }
+
+    .grid-cell.missing.wrong-spot .missing-box,
+    .grid-cell.placed-user.wrong-spot {
+      background: rgba(255, 236, 236, 0.88);
+      border-radius: 16px;
+      box-shadow: inset 0 0 0 3px #FF6B6B;
+      animation: shake 0.4s;
+    }
+
+    .grid-cell.placed-user {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .grid-cell svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .station-badge {
+      position: absolute;
+      top: 2px;
+      font-size: clamp(16px, 4vw, 24px);
+      pointer-events: none;
+      z-index: 4;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
+    }
+
+    .station-badge.start { left: 4px; }
+    .station-badge.end { right: 4px; }
+
+    .track-star {
+      position: absolute;
+      font-size: clamp(15px, 3.6vw, 22px);
+      pointer-events: none;
+      z-index: 6;
+      animation: floatStar 1.8s ease-in-out infinite;
+      transition: transform 0.25s, opacity 0.25s;
+    }
+
+    .track-star.collected {
+      transform: scale(1.7) translateY(-16px);
+      opacity: 0;
+    }
+
+    /* 小熊过山车小车 */
+    .coaster-car {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform-origin: center center;
+      filter: drop-shadow(0 4px 6px rgba(90, 78, 60, 0.28));
+    }
+
+    .car-body {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+    }
+
+    .car-bear {
+      font-size: clamp(18px, 4.2vw, 28px);
+      margin-bottom: -6px;
+      z-index: 2;
+    }
+
+    .car-cart {
+      width: clamp(28px, 6.4vw, 42px);
+      height: clamp(14px, 3.2vw, 20px);
+      background: linear-gradient(180deg, #FF6B6B, #D63031);
+      border: 2.5px solid #5A4E3C;
+      border-radius: 6px 6px 10px 10px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      padding: 0 3px;
+    }
+
+    .car-wheel {
+      width: clamp(7px, 1.6vw, 10px);
+      height: clamp(7px, 1.6vw, 10px);
+      background: #FECA57;
+      border: 2px solid #5A4E3C;
+      border-radius: 50%;
+      margin-bottom: -4px;
+    }
+
+    /* 底部轨道零件盘 */
+    .tray-panel {
+      background: #FAF6EB;
+      border: 3px dashed #DFD3B8;
+      border-radius: 22px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tray-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: clamp(10px, 3vw, 18px);
+      width: 100%;
+      touch-action: none;
+    }
+
+    .piece-card {
+      width: clamp(62px, 16vw, 88px);
+      height: clamp(62px, 16vw, 88px);
+      background: #FFFFFF;
+      border: 3px solid #E6DEC8;
+      border-radius: 20px;
+      box-shadow: 0 5px 0 #DFD3B8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.14s, border-color 0.14s, opacity 0.18s;
+    }
+
+    .piece-card:active {
+      cursor: grabbing;
+    }
+
+    .piece-card * {
+      pointer-events: none;
+    }
+
+    .piece-card svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .piece-card.selected {
+      transform: scale(1.08);
+      border-color: #FF9F43;
+      background: #FFF9EE;
+      box-shadow: 0 0 0 4px rgba(255, 159, 67, 0.35);
+    }
+
+    .piece-card.hint-glow {
+      border-color: #FF9F43;
+      box-shadow: 0 0 16px rgba(255, 159, 67, 0.78);
+    }
+
+    .piece-card.used {
+      opacity: 0.22;
+      pointer-events: none;
+      cursor: default;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      margin: 0;
+      z-index: 1000;
+      pointer-events: none;
+      transition: none !important;
+      border-color: #FF9F43 !important;
+      box-shadow: 0 18px 34px rgba(90, 78, 60, 0.28) !important;
+    }
+
+    .feedback-toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #FFFFFF;
+      border: 3px solid #FF9F43;
+      color: #5A4E3C;
+      padding: 9px 22px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      box-shadow: 0 8px 20px rgba(90, 78, 60, 0.22);
+      z-index: 200;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .feedback-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 过关弹窗 */
+    .win-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(90, 78, 60, 0.42);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+      padding: 20px;
+    }
+
+    .win-modal.open {
+      display: flex;
+    }
+
+    .win-card {
+      background: #FFFFFF;
+      border: 5px solid #FF9F43;
+      border-radius: 32px;
+      padding: 24px;
+      max-width: 390px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(90, 78, 60, 0.28);
+      animation: popIn 0.4s ease;
+    }
+
+    .win-stars { font-size: 3rem; margin-bottom: 6px; }
+    .win-card h2 { margin: 0 0 8px; color: #5A4E3C; font-size: 1.45rem; }
+    .win-card p { margin: 0 0 18px; color: #8C7B65; font-size: 0.98rem; font-weight: 600; }
+
+    .win-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .win-actions .btn {
+      font-size: 1rem;
+      padding: 11px 20px;
+      border-radius: 16px;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.7); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes pulseBox {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    @keyframes floatStar {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-4px) scale(1.1); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px); }
+      75% { transform: translateX(7px); }
+    }
+
+    @media (max-width: 740px) {
+      body { padding: 8px; }
+      header.top-bar { padding: 8px 10px; }
+      .controls { margin-left: 0; }
+      button.btn { padding: 6px 9px; font-size: 0.78rem; }
+      .game-body { padding: 8px 10px 10px; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app-shell" id="appShell">
+  <header class="top-bar">
+    <div class="title-area">
+      <h1>🎢 小熊过山车</h1>
+      <span class="star-badge">⭐ <span id="starCount">0</span></span>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary" id="modeBtn">🎢 简单(2-3空)</button>
+      <button class="btn btn-go" id="launchBtn">🚀 发车</button>
+      <button class="btn" id="hintBtn">💡 提示</button>
+      <button class="btn" id="shuffleBtn">🔄 换一关</button>
+      <button class="btn btn-sound on" id="soundBtn">🔊 声音</button>
+      <button class="btn" id="fullBtn">⛶ 全屏</button>
+    </div>
+  </header>
+
+  <div class="game-body">
+    <div class="guide-row">
+      <div class="guide-tip">把断掉的过山车轨道拖进缺口接好，小熊就会出发啦！（点已放轨道可拿回）</div>
+    </div>
+
+    <div class="stage-wrap" id="stageWrap">
+      <div class="board-grid" id="boardGrid"></div>
+    </div>
+
+    <div class="tray-panel">
+      <div class="tray-row" id="trayRow"></div>
+    </div>
+  </div>
+</div>
+
+<div class="feedback-toast" id="toast"></div>
+
+<div class="win-modal" id="winModal">
+  <div class="win-card">
+    <div class="win-stars">🎢🐻🎉</div>
+    <h2>太棒了！过山车到站啦！</h2>
+    <p>轨道连接得又稳又顺畅，小熊玩得好开心！</p>
+    <div class="win-actions">
+      <button class="btn" id="replayBtn">🔁 再坐一次</button>
+      <button class="btn btn-primary" id="nextLevelBtn">➡️ 下一关</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const COLS = 5;
+  const ROWS = 3;
+
+  // 6 种轨道连接定义与方向映射
+  const PIECE_TYPES = {
+    H:  { ends: ['W', 'E'], name: '平直轨道' },
+    V:  { ends: ['N', 'S'], name: '竖直轨道' },
+    NE: { ends: ['N', 'E'], name: '下右弯轨' },
+    NW: { ends: ['N', 'W'], name: '左上弯轨' },
+    SE: { ends: ['S', 'E'], name: '上右弯轨' },
+    SW: { ends: ['S', 'W'], name: '左下弯轨' }
+  };
+
+  const OPPOSITE = { N: 'S', S: 'N', E: 'W', W: 'E' };
+  const DELTA = { N: [-1, 0], S: [1, 0], W: [0, -1], E: [0, 1] };
+
+  // 8 个真实过山车起伏路线模板（5列 x 3行，保证从第0列左侧进，第4列右侧出）
+  const LEVELS = [
+    [ // 1. 温柔小山坡
+      { r: 2, c: 0, type: 'H' }, { r: 2, c: 1, type: 'NW' }, { r: 1, c: 1, type: 'SE' },
+      { r: 1, c: 2, type: 'SW' }, { r: 2, c: 2, type: 'NE' }, { r: 2, c: 3, type: 'H' },
+      { r: 2, c: 4, type: 'H' }
+    ],
+    [ // 2. 冲天高峰
+      { r: 2, c: 0, type: 'NW' }, { r: 1, c: 0, type: 'V' }, { r: 0, c: 0, type: 'SE' },
+      { r: 0, c: 1, type: 'H' }, { r: 0, c: 2, type: 'SW' }, { r: 1, c: 2, type: 'V' },
+      { r: 2, c: 2, type: 'NE' }, { r: 2, c: 3, type: 'H' }, { r: 2, c: 4, type: 'H' }
+    ],
+    [ // 3. 双驼峰
+      { r: 1, c: 0, type: 'NW' }, { r: 0, c: 0, type: 'SE' }, { r: 0, c: 1, type: 'SW' },
+      { r: 1, c: 1, type: 'NE' }, { r: 1, c: 2, type: 'H' }, { r: 1, c: 3, type: 'NW' },
+      { r: 0, c: 3, type: 'SE' }, { r: 0, c: 4, type: 'SW' }, { r: 1, c: 4, type: 'NE' }
+    ],
+    [ // 4. 深谷俯冲
+      { r: 0, c: 0, type: 'H' }, { r: 0, c: 1, type: 'SW' }, { r: 1, c: 1, type: 'V' },
+      { r: 2, c: 1, type: 'NE' }, { r: 2, c: 2, type: 'H' }, { r: 2, c: 3, type: 'NW' },
+      { r: 1, c: 3, type: 'V' }, { r: 0, c: 3, type: 'SE' }, { r: 0, c: 4, type: 'H' }
+    ],
+    [ // 5. 阶梯大滑梯
+      { r: 0, c: 0, type: 'H' }, { r: 0, c: 1, type: 'SW' }, { r: 1, c: 1, type: 'NE' },
+      { r: 1, c: 2, type: 'H' }, { r: 1, c: 3, type: 'SW' }, { r: 2, c: 3, type: 'NE' },
+      { r: 2, c: 4, type: 'H' }
+    ],
+    [ // 6. 步步高升
+      { r: 2, c: 0, type: 'H' }, { r: 2, c: 1, type: 'NW' }, { r: 1, c: 1, type: 'SE' },
+      { r: 1, c: 2, type: 'NW' }, { r: 0, c: 2, type: 'SE' }, { r: 0, c: 3, type: 'H' },
+      { r: 0, c: 4, type: 'H' }
+    ],
+    [ // 7. 大波浪
+      { r: 1, c: 0, type: 'H' }, { r: 1, c: 1, type: 'SW' }, { r: 2, c: 1, type: 'NE' },
+      { r: 2, c: 2, type: 'NW' }, { r: 1, c: 2, type: 'V' }, { r: 0, c: 2, type: 'SE' },
+      { r: 0, c: 3, type: 'SW' }, { r: 1, c: 3, type: 'NE' }, { r: 1, c: 4, type: 'H' }
+    ],
+    [ // 8. 超级大冒险
+      { r: 2, c: 0, type: 'NW' }, { r: 1, c: 0, type: 'V' }, { r: 0, c: 0, type: 'SE' },
+      { r: 0, c: 1, type: 'SW' }, { r: 1, c: 1, type: 'NE' }, { r: 1, c: 2, type: 'SW' },
+      { r: 2, c: 2, type: 'NE' }, { r: 2, c: 3, type: 'NW' }, { r: 1, c: 3, type: 'SE' },
+      { r: 1, c: 4, type: 'H' }
+    ]
+  ];
+
+  const DECOR_ICONS = ['🌲', '☁️', '🎈', '🌻', '🎡', '🌳'];
+
+  // 绘制 SVG 过山车轨道（枕木 + 双色钢轨 + 支架）
+  function createTrackSVG(type, isFixed = true) {
+    const railColor = isFixed ? '#FF7A3D' : '#FF9F43';
+    const tieColor = '#B98B56';
+    const pillarColor = 'rgba(139, 108, 72, 0.25)';
+
+    const paths = {
+      H:  'M 0,50 L 100,50',
+      V:  'M 50,0 L 50,100',
+      NE: 'M 50,0 Q 50,50 100,50',
+      NW: 'M 50,0 Q 50,50 0,50',
+      SE: 'M 50,100 Q 50,50 100,50',
+      SW: 'M 50,100 Q 50,50 0,50'
+    };
+
+    const ties = {
+      H:  [15, 38, 62, 85].map(x => `<line x1="${x}" y1="36" x2="${x}" y2="64" stroke="${tieColor}" stroke-width="5" stroke-linecap="round"/>`).join(''),
+      V:  [15, 38, 62, 85].map(y => `<line x1="36" y1="${y}" x2="64" y2="${y}" stroke="${tieColor}" stroke-width="5" stroke-linecap="round"/>`).join(''),
+      NE: `<line x1="38" y1="18" x2="62" y2="18" stroke="${tieColor}" stroke-width="5" stroke-linecap="round"/>
+           <line x1="48" y1="48" x2="66" y2="32" stroke="${tieColor}" stroke-width="5" stroke-linecap="round"/>
+           <line x1="82" y1="38" x2="82" y2="62" stroke="${tieColor}" stroke-width="5" stroke-linecap="round"/>`,
+      NW: `<line x1="38" y1="18" x2="62" y2="18" stroke="${tieColor}" stroke-width="5" stroke-linecap="round"/>
+           <line x1="52" y1="48" x2="34" y2="32" stroke="${tieColor}" stroke-width="5" stroke-linecap="round"/>
+           <line x1="18" y1="38" x2="18" y2="62" stroke="${tieColor}" stroke-width="5" stroke-linecap="round"/>`,
+      SE: `<line x1="38" y1="82" x2="62" y2="82" stroke="${tieColor}" stroke-width="5" stroke-linecap="round"/>
+           <line x1="48" y1="52" x2="66" y2="68" stroke="${tieColor}" stroke-width="5" stroke-linecap="round"/>
+           <line x1="82" y1="38" x2="82" y2="62" stroke="${tieColor}" stroke-width="5" stroke-linecap="round"/>`,
+      SW: `<line x1="38" y1="82" x2="62" y2="82" stroke="${tieColor}" stroke-width="5" stroke-linecap="round"/>
+           <line x1="52" y1="52" x2="34" y2="68" stroke="${tieColor}" stroke-width="5" stroke-linecap="round"/>
+           <line x1="18" y1="38" x2="18" y2="62" stroke="${tieColor}" stroke-width="5" stroke-linecap="round"/>`
+    };
+
+    const d = paths[type];
+    const hasVerticalPillar = type !== 'V';
+    const pillar = hasVerticalPillar
+      ? `<line x1="25" y1="54" x2="25" y2="100" stroke="${pillarColor}" stroke-width="4"/><line x1="75" y1="54" x2="75" y2="100" stroke="${pillarColor}" stroke-width="4"/>`
+      : '';
+
+    return `<svg viewBox="0 0 100 100">
+      ${pillar}
+      ${ties[type]}
+      <path d="${d}" fill="none" stroke="#5A4E3C" stroke-width="20" stroke-linecap="round"/>
+      <path d="${d}" fill="none" stroke="${railColor}" stroke-width="14" stroke-linecap="round"/>
+      <path d="${d}" fill="none" stroke="#FFE8B8" stroke-width="4" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.14) {
+    if (!soundEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+  }
+
+  const SFX = {
+    pick()  { playTone(560, 0.07, 'sine', 0, 0.12); },
+    place() { playTone(480, 0.08, 'triangle', 0, 0.14); playTone(640, 0.1, 'triangle', 0.05, 0.14); },
+    tick()  { playTone(720, 0.04, 'sine', 0, 0.08); },
+    star()  { playTone(880, 0.1, 'triangle', 0, 0.16); playTone(1174, 0.14, 'triangle', 0.06, 0.14); },
+    wrong() { playTone(240, 0.14, 'triangle', 0, 0.12); playTone(180, 0.18, 'triangle', 0.1, 0.1); },
+    win()   {
+      [523, 587, 659, 784, 880, 1046].forEach((n, i) => playTone(n, 0.22, 'triangle', i * 0.08, 0.18));
+    }
+  };
+
+  let cachedZhVoice = null;
+  function findChineseVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return null;
+    const cnVoice = voices.find(v =>
+      /zh[-_]?cn/i.test(v.lang) ||
+      /普通话|中国大陆|huihui|yaoyao|kangkang|xiaoxiao|yunxi|ting-ting|google\s*普通话/i.test(v.name)
+    );
+    if (cnVoice) return cnVoice;
+    return voices.find(v =>
+      /^zh/i.test(v.lang) ||
+      /cmn/i.test(v.lang) ||
+      /chinese|中文|国语|國語/i.test(v.name)
+    ) || null;
+  }
+
+  if ('speechSynthesis' in window) {
+    cachedZhVoice = findChineseVoice();
+    window.speechSynthesis.onvoiceschanged = () => {
+      cachedZhVoice = findChineseVoice();
+    };
+  }
+
+  function speakCN(chineseText) {
+    if (!soundEnabled || !('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!cachedZhVoice && voices.length > 0) cachedZhVoice = findChineseVoice();
+    if (voices.length > 0 && !cachedZhVoice) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(chineseText);
+      if (cachedZhVoice) {
+        u.voice = cachedZhVoice;
+        u.lang = cachedZhVoice.lang || 'zh-CN';
+      } else {
+        u.lang = 'zh-CN';
+      }
+      u.rate = 0.98;
+      u.pitch = 1.15;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  const stageWrap = document.getElementById('stageWrap');
+  const boardGrid = document.getElementById('boardGrid');
+  const trayRow = document.getElementById('trayRow');
+  const starCountEl = document.getElementById('starCount');
+  const toastEl = document.getElementById('toast');
+  const winModal = document.getElementById('winModal');
+
+  const modeBtn = document.getElementById('modeBtn');
+  const launchBtn = document.getElementById('launchBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const shuffleBtn = document.getElementById('shuffleBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const fullBtn = document.getElementById('fullBtn');
+  const replayBtn = document.getElementById('replayBtn');
+  const nextLevelBtn = document.getElementById('nextLevelBtn');
+
+  let stars = 0;
+  let hardMode = false;
+  let levelIdx = 0;
+  let gridState = []; // 3x5: { kind: 'fixed'|'missing'|'decor', type, placedPieceId, decorIcon, hasStar }
+  let trayPieces = []; // { id, type, used, targetKey }
+  let startCell = { r: 0, c: 0 };
+  let endCell = { r: 0, c: 4 };
+  let selectedPieceId = null;
+  let hintSpotKey = null;
+  let hintPieceId = null;
+  let isRiding = false;
+  let rideAnimId = null;
+  let autoLaunchTimer = null;
+  let cellSize = 64;
+  let toastTimer = null;
+  let dragState = null;
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function addStars(n = 1) {
+    stars += n;
+    starCountEl.textContent = stars;
+    if (window.KidsCommon) {
+      window.KidsCommon.addStars(n);
+    }
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+  }
+
+  function fitBoard() {
+    const w = stageWrap.clientWidth - 16;
+    const h = stageWrap.clientHeight - 12;
+    if (w <= 0 || h <= 0) return;
+    cellSize = Math.max(36, Math.floor(Math.min(w / COLS, h / ROWS)));
+    boardGrid.style.width = `${cellSize * COLS}px`;
+    boardGrid.style.height = `${cellSize * ROWS}px`;
+    if (!isRiding) {
+      positionCarAtStart();
+    }
+  }
+
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(fitBoard).observe(stageWrap);
+  }
+  window.addEventListener('resize', fitBoard);
+
+  function removeAllGhosts() {
+    document.querySelectorAll('.drag-ghost').forEach(g => g.remove());
+    document.querySelectorAll('.piece-card').forEach(el => {
+      el.style.opacity = '';
+    });
+  }
+
+  function clearDropHighlights() {
+    boardGrid.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  }
+
+  function cleanupDrag() {
+    window.removeEventListener('pointermove', handlePointerMove);
+    window.removeEventListener('pointerup', handlePointerUp);
+    window.removeEventListener('pointercancel', handlePointerUp);
+    if (dragState && dragState.sourceEl) {
+      try {
+        if (dragState.sourceEl.hasPointerCapture(dragState.pointerId)) {
+          dragState.sourceEl.releasePointerCapture(dragState.pointerId);
+        }
+      } catch (_) {}
+      dragState.sourceEl.removeEventListener('lostpointercapture', handleLostCapture);
+    }
+    dragState = null;
+    clearDropHighlights();
+    removeAllGhosts();
+  }
+
+  function handleLostCapture(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    cleanupDrag();
+  }
+
+  window.addEventListener('blur', cleanupDrag);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cleanupDrag();
+  });
+
+  function stopRide() {
+    if (rideAnimId) {
+      cancelAnimationFrame(rideAnimId);
+      rideAnimId = null;
+    }
+    if (autoLaunchTimer) {
+      clearTimeout(autoLaunchTimer);
+      autoLaunchTimer = null;
+    }
+    isRiding = false;
+  }
+
+  function loadLevel(nextIdx) {
+    stopRide();
+    cleanupDrag();
+    stopConfetti();
+    winModal.classList.remove('open');
+
+    levelIdx = (nextIdx + LEVELS.length) % LEVELS.length;
+    const pathCells = LEVELS[levelIdx];
+    startCell = { r: pathCells[0].r, c: pathCells[0].c };
+    endCell = { r: pathCells[pathCells.length - 1].r, c: pathCells[pathCells.length - 1].c };
+
+    selectedPieceId = null;
+    hintSpotKey = null;
+    hintPieceId = null;
+
+    // 初始化 3x5 网格
+    gridState = Array.from({ length: ROWS }, () =>
+      Array.from({ length: COLS }, () => ({
+        kind: 'empty',
+        type: null,
+        placedPieceId: null,
+        decorIcon: '',
+        hasStar: false
+      }))
+    );
+
+    const pathMap = new Map();
+    pathCells.forEach((cell, idx) => {
+      pathMap.set(`${cell.r},${cell.c}`, { ...cell, idx });
+      gridState[cell.r][cell.c] = {
+        kind: 'fixed',
+        type: cell.type,
+        placedPieceId: null,
+        decorIcon: '',
+        hasStar: false
+      };
+    });
+
+    // 非轨道格子随机放公园装饰
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!pathMap.has(`${r},${c}`) && Math.random() < 0.42) {
+          gridState[r][c].kind = 'decor';
+          gridState[r][c].decorIcon = DECOR_ICONS[Math.floor(Math.random() * DECOR_ICONS.length)];
+        }
+      }
+    }
+
+    // 保留首尾格固定作为起终点，从中间路段挖出 2~4 个缺口
+    const middleCells = pathCells.slice(1, pathCells.length - 1);
+    const missingCount = hardMode
+      ? Math.min(middleCells.length, 4)
+      : Math.min(middleCells.length, Math.random() < 0.5 ? 2 : 3);
+
+    const chosenMissing = shuffle(middleCells).slice(0, missingCount);
+    const rawTray = [];
+
+    chosenMissing.forEach((m, i) => {
+      const cell = gridState[m.r][m.c];
+      cell.kind = 'missing';
+      cell.type = null;
+      cell.expectedType = m.type;
+      cell.hasStar = true;
+
+      rawTray.push({
+        id: `tp-${i}`,
+        type: m.type,
+        used: false,
+        targetKey: `${m.r},${m.c}`
+      });
+    });
+
+    trayPieces = shuffle(rawTray);
+    fitBoard();
+    render();
+  }
+
+  function createCarElement() {
+    const car = document.createElement('div');
+    car.className = 'coaster-car';
+    car.id = 'coasterCar';
+    car.innerHTML = `
+      <div class="car-body">
+        <div class="car-bear">🐻</div>
+        <div class="car-cart">
+          <span class="car-wheel"></span>
+          <span class="car-wheel"></span>
+        </div>
+      </div>
+    `;
+    return car;
+  }
+
+  function positionCarAtStart() {
+    const car = document.getElementById('coasterCar');
+    if (!car) return;
+    const x = 0.14 * cellSize;
+    const y = (startCell.r + 0.5) * cellSize;
+    car.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -62%) rotate(0deg)`;
+  }
+
+  function render() {
+    removeAllGhosts();
+    boardGrid.innerHTML = '';
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = gridState[r][c];
+        const cellEl = document.createElement('div');
+        const key = `${r},${c}`;
+        cellEl.dataset.r = r;
+        cellEl.dataset.c = c;
+
+        if (cell.kind === 'fixed') {
+          cellEl.className = 'grid-cell fixed';
+          cellEl.innerHTML = createTrackSVG(cell.type, true);
+          if (r === startCell.r && c === startCell.c) {
+            cellEl.innerHTML += '<span class="station-badge start">🏁</span>';
+          }
+          if (r === endCell.r && c === endCell.c) {
+            cellEl.innerHTML += '<span class="station-badge end">🎪</span>';
+          }
+        } else if (cell.kind === 'missing') {
+          if (cell.placedPieceId) {
+            cellEl.className = 'grid-cell placed-user';
+            cellEl.innerHTML = createTrackSVG(cell.type, false);
+            if (cell.hasStar) {
+              cellEl.innerHTML += `<span class="track-star" data-star-key="${key}">⭐</span>`;
+            }
+            cellEl.addEventListener('click', () => onBoardCellClick(r, c));
+          } else {
+            cellEl.className = `grid-cell missing ${hintSpotKey === key ? 'hint-glow' : ''}`;
+            cellEl.innerHTML = '<div class="missing-box">?</div>';
+            cellEl.addEventListener('click', () => onBoardCellClick(r, c));
+          }
+        } else if (cell.kind === 'decor') {
+          cellEl.className = 'grid-cell decor';
+          cellEl.textContent = cell.decorIcon;
+        } else {
+          cellEl.className = 'grid-cell';
+        }
+
+        boardGrid.appendChild(cellEl);
+      }
+    }
+
+    boardGrid.appendChild(createCarElement());
+    if (!isRiding) {
+      positionCarAtStart();
+    }
+
+    // 渲染底部零件盘
+    trayRow.innerHTML = '';
+    trayPieces.forEach(p => {
+      const card = document.createElement('div');
+      card.className = `piece-card ${p.used ? 'used' : ''} ${selectedPieceId === p.id ? 'selected' : ''} ${hintPieceId === p.id ? 'hint-glow' : ''}`;
+      card.innerHTML = createTrackSVG(p.type, false);
+      if (!p.used) {
+        card.addEventListener('pointerdown', (e) => handlePiecePointerDown(e, p));
+      }
+      trayRow.appendChild(card);
+    });
+  }
+
+  function onBoardCellClick(r, c) {
+    ensureAudio();
+    if (isRiding) return;
+
+    const cell = gridState[r][c];
+    if (cell.kind !== 'missing') return;
+
+    if (selectedPieceId) {
+      placePieceInCell(selectedPieceId, r, c);
+    } else if (cell.placedPieceId) {
+      // 点击已放置的轨道，拿回下方零件盘
+      const piece = trayPieces.find(p => p.id === cell.placedPieceId);
+      if (piece) piece.used = false;
+      cell.placedPieceId = null;
+      cell.type = null;
+      SFX.pick();
+      render();
+    } else {
+      SFX.pick();
+      speakCN('选一块合适的轨道放进这里吧');
+    }
+  }
+
+  function placePieceInCell(pieceId, r, c) {
+    if (isRiding) return;
+    const cell = gridState[r][c];
+    const piece = trayPieces.find(p => p.id === pieceId);
+    if (!cell || !piece || cell.kind !== 'missing') return;
+
+    // 如果该空位已有旧零件，先退回零件盘
+    if (cell.placedPieceId) {
+      const oldPiece = trayPieces.find(p => p.id === cell.placedPieceId);
+      if (oldPiece) oldPiece.used = false;
+    }
+
+    piece.used = true;
+    cell.placedPieceId = piece.id;
+    cell.type = piece.type;
+    selectedPieceId = null;
+    hintSpotKey = null;
+    hintPieceId = null;
+
+    SFX.place();
+    render();
+
+    // 所有缺口都放上轨道后，自动发车测试
+    if (trayPieces.every(p => p.used)) {
+      autoLaunchTimer = setTimeout(() => {
+        runCoasterTest();
+      }, 360);
+    }
+  }
+
+  // ===== 轨道连通验证 + 物理试跑路径采样 =====
+  function sampleCellSegment(r, c, enterDir, exitDir) {
+    const pts = [];
+    const mid = { x: 0.5, y: 0.5 };
+    const edgePt = {
+      N: { x: 0.5, y: 0 },
+      S: { x: 0.5, y: 1 },
+      W: { x: 0, y: 0.5 },
+      E: { x: 1, y: 0.5 }
+    };
+    const p0 = edgePt[enterDir];
+    const p2 = edgePt[exitDir];
+    const isStraight = (enterDir === 'W' && exitDir === 'E') || (enterDir === 'E' && exitDir === 'W') ||
+                       (enterDir === 'N' && exitDir === 'S') || (enterDir === 'S' && exitDir === 'N');
+
+    const steps = 16;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const u = 1 - t;
+      let nx, ny;
+      if (isStraight) {
+        nx = p0.x + (p2.x - p0.x) * t;
+        ny = p0.y + (p2.y - p0.y) * t;
+      } else {
+        nx = u * u * p0.x + 2 * u * t * mid.x + t * t * p2.x;
+        ny = u * u * p0.y + 2 * u * t * mid.y + t * t * p2.y;
+      }
+      pts.push({
+        x: (c + nx) * cellSize,
+        y: (r + ny) * cellSize,
+        r,
+        c
+      });
+    }
+    return pts;
+  }
+
+  function traceCoasterRoute() {
+    let r = startCell.r;
+    let c = startCell.c;
+    let enterDir = 'W';
+    const visited = new Set();
+    const waypoints = [];
+
+    while (r >= 0 && r < ROWS && c >= 0 && c < COLS) {
+      const key = `${r},${c}`;
+      if (visited.has(key)) {
+        return { ok: false, failCell: { r, c }, waypoints };
+      }
+      visited.add(key);
+
+      const cell = gridState[r][c];
+      if (!cell.type || !PIECE_TYPES[cell.type]) {
+        return { ok: false, failCell: { r, c }, waypoints };
+      }
+
+      const ends = PIECE_TYPES[cell.type].ends;
+      if (!ends.includes(enterDir)) {
+        return { ok: false, failCell: { r, c }, waypoints };
+      }
+
+      const exitDir = ends[0] === enterDir ? ends[1] : ends[0];
+      const segPts = sampleCellSegment(r, c, enterDir, exitDir);
+      waypoints.push(...segPts);
+
+      if (r === endCell.r && c === endCell.c && exitDir === 'E') {
+        return { ok: true, waypoints };
+      }
+
+      const [dr, dc] = DELTA[exitDir];
+      r += dr;
+      c += dc;
+      enterDir = OPPOSITE[exitDir];
+    }
+
+    return { ok: false, failCell: { r: Math.max(0, Math.min(ROWS - 1, r)), c: Math.max(0, Math.min(COLS - 1, c)) }, waypoints };
+  }
+
+  function runCoasterTest() {
+    if (isRiding) return;
+    ensureAudio();
+
+    const route = traceCoasterRoute();
+    const pts = route.waypoints;
+
+    if (pts.length < 2) {
+      SFX.wrong();
+      highlightFailCell(route.failCell);
+      showToast('轨道还没接上哦，点一下错误的轨道可以拿下来换！');
+      speakCN('这里轨道没接好，换一块试试看');
+      return;
+    }
+
+    isRiding = true;
+    const car = document.getElementById('coasterCar');
+    const collectedKeys = new Set();
+    let idx = 0;
+    let lastTickIdx = -10;
+
+    function stepRide() {
+      if (!isRiding) return;
+
+      const cur = pts[idx];
+      const next = pts[Math.min(pts.length - 1, idx + 1)];
+      const prev = pts[Math.max(0, idx - 1)];
+      const dx = next.x - prev.x;
+      const dy = next.y - prev.y;
+      const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+
+      if (car) {
+        car.style.transform = `translate3d(${cur.x}px, ${cur.y}px, 0) translate(-50%, -62%) rotate(${angle.toFixed(1)}deg)`;
+      }
+
+      // 路过星星时收集
+      const cellKey = `${cur.r},${cur.c}`;
+      if (!collectedKeys.has(cellKey)) {
+        const starEl = boardGrid.querySelector(`.track-star[data-star-key="${cellKey}"]`);
+        if (starEl && !starEl.classList.contains('collected')) {
+          collectedKeys.add(cellKey);
+          starEl.classList.add('collected');
+          SFX.star();
+        }
+      }
+
+      if (idx - lastTickIdx >= 14) {
+        lastTickIdx = idx;
+        SFX.tick();
+      }
+
+      // 下坡加速，上坡稳一点
+      const stepDelta = dy > 0.5 ? 2 : 1;
+      idx += stepDelta;
+
+      if (idx < pts.length) {
+        rideAnimId = requestAnimationFrame(stepRide);
+      } else {
+        isRiding = false;
+        if (route.ok) {
+          addStars(1);
+          SFX.win();
+          startConfetti();
+          speakCN('太棒了！小熊过山车到达终点啦！');
+          winModal.classList.add('open');
+        } else {
+          SFX.wrong();
+          highlightFailCell(route.failCell);
+          showToast('哎呀，到这里轨道断掉啦！点错误轨道可拿回重拼~');
+          speakCN('哎呀，这里的轨道没接上，换一块试试吧');
+          setTimeout(() => {
+            if (!isRiding) {
+              render();
+            }
+          }, 900);
+        }
+      }
+    }
+
+    rideAnimId = requestAnimationFrame(stepRide);
+  }
+
+  function highlightFailCell(failCell) {
+    if (!failCell) return;
+    const el = boardGrid.querySelector(`.grid-cell[data-r="${failCell.r}"][data-c="${failCell.c}"]`);
+    if (el) {
+      el.classList.add('wrong-spot');
+      setTimeout(() => el.classList.remove('wrong-spot'), 900);
+    }
+  }
+
+  // ===== 统一 Pointer Events 拖拽与点击 =====
+  function handlePiecePointerDown(e, piece) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (isRiding || piece.used || dragState) return;
+
+    e.preventDefault();
+    ensureAudio();
+    removeAllGhosts();
+
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+
+    dragState = {
+      pointerId: e.pointerId,
+      piece,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      rect,
+      dragging: false,
+      ghost: null,
+      sourceEl: el
+    };
+
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    el.addEventListener('lostpointercapture', handleLostCapture);
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+  }
+
+  function findDropCell(cloneRect, pointerX, pointerY) {
+    const spots = Array.from(boardGrid.querySelectorAll('.grid-cell.missing, .grid-cell.placed-user'));
+    const cx = cloneRect.left + cloneRect.width / 2;
+    const cy = cloneRect.top + cloneRect.height / 2;
+    let best = null;
+    let bestDist = Infinity;
+    const pad = 14;
+
+    for (const s of spots) {
+      const r = s.getBoundingClientRect();
+      const hitCenter = cx >= r.left - pad && cx <= r.right + pad && cy >= r.top - pad && cy <= r.bottom + pad;
+      const hitPointer = pointerX >= r.left - pad && pointerX <= r.right + pad && pointerY >= r.top - pad && pointerY <= r.bottom + pad;
+      if (hitCenter || hitPointer) {
+        const dist = Math.hypot(cx - (r.left + r.width / 2), cy - (r.top + r.height / 2));
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = s;
+        }
+      }
+    }
+    return best;
+  }
+
+  function handlePointerMove(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+
+    if (!dragState.dragging && Math.hypot(dx, dy) > 10) {
+      dragState.dragging = true;
+      selectedPieceId = null;
+      SFX.pick();
+
+      removeAllGhosts();
+      const ghost = dragState.sourceEl.cloneNode(true);
+      ghost.classList.remove('selected', 'hint-glow');
+      ghost.classList.add('drag-ghost');
+      ghost.style.width = `${dragState.rect.width}px`;
+      ghost.style.height = `${dragState.rect.height}px`;
+      document.body.appendChild(ghost);
+
+      dragState.ghost = ghost;
+      dragState.sourceEl.style.opacity = '0.25';
+    }
+
+    if (dragState.dragging && dragState.ghost) {
+      e.preventDefault();
+      const x = e.clientX - dragState.offsetX;
+      const y = e.clientY - dragState.offsetY;
+      dragState.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.08)`;
+
+      clearDropHighlights();
+      const hovered = findDropCell(dragState.ghost.getBoundingClientRect(), e.clientX, e.clientY);
+      if (hovered) hovered.classList.add('drag-over');
+    }
+  }
+
+  function handlePointerUp(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+
+    const { piece, dragging, ghost, sourceEl } = dragState;
+    const ghostRect = ghost ? ghost.getBoundingClientRect() : null;
+
+    if (e.type === 'pointerup' && dragging && ghost && ghostRect) {
+      const targetCell = findDropCell(ghostRect, e.clientX, e.clientY);
+      if (targetCell) {
+        cleanupDrag();
+        placePieceInCell(piece.id, Number(targetCell.dataset.r), Number(targetCell.dataset.c));
+        return;
+      }
+
+      const originRect = sourceEl.getBoundingClientRect();
+      const cloneRef = ghost;
+      const srcRef = sourceEl;
+      dragState.ghost = null;
+      cleanupDrag();
+      srcRef.style.opacity = '0.25';
+      document.body.appendChild(cloneRef);
+      cloneRef.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+      requestAnimationFrame(() => {
+        cloneRef.style.transform = `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(1)`;
+        cloneRef.style.opacity = '0.85';
+      });
+      setTimeout(() => {
+        cloneRef.remove();
+        srcRef.style.opacity = '';
+      }, 180);
+    } else if (e.type === 'pointerup') {
+      cleanupDrag();
+      selectedPieceId = selectedPieceId === piece.id ? null : piece.id;
+      if (selectedPieceId) SFX.pick();
+      render();
+    } else {
+      cleanupDrag();
+    }
+  }
+
+  // ===== 按钮事件 =====
+  modeBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    hardMode = !hardMode;
+    modeBtn.textContent = hardMode ? '🔥 挑战(4空)' : '🎢 简单(2-3空)';
+    loadLevel(levelIdx);
+  });
+
+  launchBtn.addEventListener('click', () => {
+    ensureAudio();
+    runCoasterTest();
+  });
+
+  hintBtn.addEventListener('click', () => {
+    ensureAudio();
+    if (isRiding) return;
+
+    // 找出第一个没放或放错的缺口并高亮对应零件
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = gridState[r][c];
+        if (cell.kind === 'missing' && cell.type !== cell.expectedType) {
+          const rightPiece = trayPieces.find(p => !p.used && p.type === cell.expectedType);
+          if (rightPiece) {
+            hintSpotKey = `${r},${c}`;
+            hintPieceId = rightPiece.id;
+            SFX.pick();
+            showToast('小提示：把发光的轨道放到闪闪发光的缺口里！');
+            speakCN('把发光的轨道放到发光的缺口里');
+            render();
+            return;
+          }
+        }
+      }
+    }
+    showToast('轨道都放好啦，点「发车」试试看吧！');
+  });
+
+  shuffleBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    loadLevel(levelIdx + 1);
+  });
+
+  replayBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    stopConfetti();
+    winModal.classList.remove('open');
+    render();
+    runCoasterTest();
+  });
+
+  nextLevelBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    loadLevel(levelIdx + 1);
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊 声音' : '🔇 静音';
+    soundBtn.classList.toggle('on', soundEnabled);
+    if (!soundEnabled && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    } else if (soundEnabled) {
+      SFX.pick();
+    }
+  });
+
+  fullBtn.addEventListener('click', () => {
+    SFX.pick();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    fullBtn.textContent = document.fullscreenElement ? '⛶ 退出' : '⛶ 全屏';
+  });
+
+  // 撒花彩带
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const ctx = confettiCanvas.getContext('2d');
+  let particles = [];
+  let confettiAnimId = null;
+
+  function resizeCanvas() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function startConfetti() {
+    const colors = ['#FF9F43', '#2ECC71', '#54A0FF', '#FF6B6B', '#FECA57'];
+    particles = Array.from({ length: 110 }, () => ({
+      x: Math.random() * confettiCanvas.width,
+      y: Math.random() * -confettiCanvas.height,
+      w: 9 + Math.random() * 8,
+      h: 6 + Math.random() * 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vy: 2.5 + Math.random() * 4,
+      vx: (Math.random() - 0.5) * 3,
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.2
+    }));
+    loopConfetti();
+  }
+
+  function loopConfetti() {
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vRot;
+      if (p.y > confettiCanvas.height + 20) {
+        p.y = -20;
+        p.x = Math.random() * confettiCanvas.width;
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    confettiAnimId = requestAnimationFrame(loopConfetti);
+  }
+
+  function stopConfetti() {
+    if (confettiAnimId) {
+      cancelAnimationFrame(confettiAnimId);
+      confettiAnimId = null;
+    }
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  }
+
+  loadLevel(0);
+})();
+</script>
+<script src="../../common/common.js"></script>
+</body>
+</html>

@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>智力拼图乐园</title>
+  <meta name="game-icon" content="🧩" />
+  <meta name="game-desc" content="三档难度趣味拼图" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      padding: 12px;
+      min-height: 100vh;
+      background: #F5F0E1;
+      color: #5A4E3C;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 490;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 960px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.92);
+      border: 4px solid #E6DEC8;
+      border-radius: 28px;
+      box-shadow: 0 14px 36px rgba(90, 78, 60, 0.14);
+      overflow: hidden;
+    }
+
+    /* 顶部功能栏：左侧预留给 common.js 插入 🏠 返回按钮 */
+    header.top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #FFFFFF;
+      border-bottom: 2px solid #EDE6D4;
+      flex-shrink: 0;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-area h1 {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: #5A4E3C;
+      white-space: nowrap;
+    }
+
+    .star-badge {
+      background: #FFFBEB;
+      border: 2px solid #FBBF24;
+      color: #E58E26;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-left: auto;
+    }
+
+    button.btn {
+      border: none;
+      border-radius: 14px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #E6DEC8;
+      color: #5A4E3C;
+      box-shadow: 0 3px 0 #CFC3A6;
+      transition: transform 0.1s, box-shadow 0.1s;
+      font-family: inherit;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    button.btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #CFC3A6;
+    }
+
+    .btn-primary {
+      background: #FF9F43 !important;
+      color: #FFF !important;
+      box-shadow: 0 3px 0 #D97D25 !important;
+    }
+    .btn-primary:active {
+      box-shadow: 0 1px 0 #D97D25 !important;
+    }
+
+    .btn-sound.on {
+      background: #2ECC71;
+      color: #FFF;
+      box-shadow: 0 3px 0 #23A359;
+    }
+
+    /* 难度选择条 */
+    .level-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 14px;
+      background: #FAF6EB;
+      border-bottom: 2px solid #EDE6D4;
+      flex-shrink: 0;
+    }
+
+    .diff-tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .diff-tab {
+      border: 2px solid #E6DEC8;
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 13.5px;
+      font-weight: 800;
+      background: #FFFFFF;
+      color: #5A4E3C;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+      font-family: inherit;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+    }
+
+    .diff-tab:active {
+      transform: scale(0.95);
+    }
+
+    .diff-tab.active-easy {
+      background: #EAFAF1;
+      border-color: #2ECC71;
+      color: #1E8449;
+    }
+
+    .diff-tab.active-medium {
+      background: #FFF3E0;
+      border-color: #FF9F43;
+      color: #D97D25;
+    }
+
+    .diff-tab.active-hard {
+      background: #FFECEC;
+      border-color: #FF6B6B;
+      color: #C0392B;
+    }
+
+    .scene-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #8C7B65;
+      white-space: nowrap;
+    }
+
+    /* 主游戏舞台 */
+    .play-area {
+      flex: 1;
+      min-height: 240px;
+      width: 100%;
+      padding: 12px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    /* 拼图底板 */
+    .board-frame {
+      padding: 8px;
+      background: #E6DEC8;
+      border-radius: 24px;
+      box-shadow: 0 10px 26px rgba(90, 78, 60, 0.14);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .board-grid {
+      position: relative;
+      display: grid;
+      gap: 3px;
+      background: #D5C8AC;
+      border-radius: 16px;
+      overflow: hidden;
+      transition: gap 0.3s ease;
+    }
+
+    .board-grid.completed {
+      gap: 0px;
+      box-shadow: 0 0 0 4px #2ECC71;
+    }
+
+    .board-slot {
+      position: relative;
+      background: #FFFDF8;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .board-slot.empty {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .board-slot.empty::after {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border: 2.5px dashed #E0D3B8;
+      border-radius: 10px;
+      pointer-events: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .board-slot.empty.drag-over::after {
+      border-color: #FF9F43;
+      border-style: solid;
+      background: rgba(255, 159, 67, 0.18);
+    }
+
+    .board-slot.empty.hint-glow::after {
+      border-color: #FF9F43;
+      border-style: solid;
+      background: rgba(255, 243, 224, 0.65);
+      animation: pulseSlot 0.85s infinite ease-in-out;
+    }
+
+    .board-slot.empty.wrong::after {
+      border-color: #FF6B6B;
+      border-style: solid;
+      background: rgba(255, 107, 107, 0.22);
+      animation: shake 0.38s;
+    }
+
+    .slot-watermark {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.2;
+      pointer-events: none;
+    }
+
+    .slot-num {
+      position: relative;
+      z-index: 1;
+      font-size: 16px;
+      font-weight: 900;
+      color: rgba(140, 123, 101, 0.45);
+      pointer-events: none;
+    }
+
+    .board-slot svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .board-slot.filled {
+      animation: popIn 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 拼图块托盘区 */
+    .tray-panel {
+      flex: 1;
+      min-width: 0;
+      max-width: 420px;
+      max-height: 100%;
+      background: #FAF6EB;
+      border: 3px dashed #DFD3B8;
+      border-radius: 24px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      overflow-y: auto;
+    }
+
+    .tray-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 800;
+      color: #8C7B65;
+      gap: 8px;
+    }
+
+    .mini-ref {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 3px 8px rgba(90, 78, 60, 0.16);
+      cursor: pointer;
+      flex-shrink: 0;
+      touch-action: manipulation;
+    }
+
+    .mini-ref svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .tray-grid {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-content: center;
+      gap: 8px;
+      touch-action: none;
+    }
+
+    .piece-card {
+      background: #FFFFFF;
+      border: 3px solid #E6DEC8;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 5px 0 #DFD3B8;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.14s, border-color 0.14s, opacity 0.18s;
+      position: relative;
+    }
+
+    .piece-card:active {
+      cursor: grabbing;
+    }
+
+    .piece-card svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .piece-card.selected {
+      transform: scale(1.08);
+      border-color: #FF9F43;
+      box-shadow: 0 0 0 4px rgba(255, 159, 67, 0.45);
+    }
+
+    .piece-card.hint-glow {
+      border-color: #FF9F43;
+      box-shadow: 0 0 16px rgba(255, 159, 67, 0.78);
+    }
+
+    .piece-card.used {
+      display: none;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      margin: 0;
+      z-index: 1000;
+      pointer-events: none;
+      transition: none !important;
+      border-color: #FF9F43 !important;
+      box-shadow: 0 18px 34px rgba(90, 78, 60, 0.3) !important;
+    }
+
+    /* 原图预览浮层 */
+    .preview-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(90, 78, 60, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 480;
+      padding: 20px;
+      cursor: pointer;
+    }
+
+    .preview-modal.open {
+      display: flex;
+    }
+
+    .preview-box {
+      background: #FFFFFF;
+      border: 5px solid #FF9F43;
+      border-radius: 28px;
+      padding: 16px;
+      text-align: center;
+      max-width: 340px;
+      width: 90%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      animation: popIn 0.25s ease-out;
+    }
+
+    .preview-svg-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid #E6DEC8;
+    }
+
+    .preview-svg-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .feedback-toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #FFFFFF;
+      border: 3px solid #FF9F43;
+      color: #5A4E3C;
+      padding: 9px 22px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      box-shadow: 0 8px 20px rgba(90, 78, 60, 0.22);
+      z-index: 200;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .feedback-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 过关弹窗 */
+    .win-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(90, 78, 60, 0.42);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+      padding: 20px;
+    }
+
+    .win-modal.open {
+      display: flex;
+    }
+
+    .win-card {
+      background: #FFFFFF;
+      border: 5px solid #FF9F43;
+      border-radius: 32px;
+      padding: 24px;
+      max-width: 390px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(90, 78, 60, 0.28);
+      animation: popIn 0.4s ease;
+    }
+
+    .win-stars { font-size: 3rem; margin-bottom: 6px; }
+    .win-card h2 { margin: 0 0 8px; color: #5A4E3C; font-size: 1.45rem; }
+    .win-card p { margin: 0 0 18px; color: #8C7B65; font-size: 0.98rem; font-weight: 600; }
+
+    .win-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .win-actions .btn {
+      font-size: 1rem;
+      padding: 11px 20px;
+      border-radius: 16px;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.7); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes pulseSlot {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(0.96); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    @media (max-width: 679px) {
+      body { padding: 8px; }
+      header.top-bar { padding: 8px 10px; }
+      .controls { margin-left: 0; }
+      button.btn { padding: 6px 9px; font-size: 0.78rem; }
+      .level-bar { padding: 6px 10px; }
+      .play-area {
+        flex-direction: column;
+        padding: 8px 10px;
+        gap: 10px;
+        justify-content: flex-start;
+      }
+      .tray-panel {
+        width: 100%;
+        max-width: 100%;
+        flex: 1;
+        padding: 8px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app-shell" id="appShell">
+  <header class="top-bar">
+    <div class="title-area">
+      <h1>🧩 智力拼图乐园</h1>
+      <span class="star-badge">⭐ <span id="starCount">0</span></span>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="previewBtn">🖼️ 看原图</button>
+      <button class="btn" id="hintBtn">💡 提示</button>
+      <button class="btn" id="shuffleBtn">🔄 换一幅</button>
+      <button class="btn btn-sound on" id="soundBtn">🔊 声音</button>
+      <button class="btn" id="fullBtn">⛶ 全屏</button>
+    </div>
+  </header>
+
+  <div class="level-bar">
+    <div class="diff-tabs" id="diffTabs">
+      <button type="button" class="diff-tab active-easy" data-diff="easy">😊 简单(4块)</button>
+      <button type="button" class="diff-tab" data-diff="medium">🌟 中等(6块)</button>
+      <button type="button" class="diff-tab" data-diff="hard">🔥 困难(9块)</button>
+    </div>
+    <div class="scene-title" id="sceneTitle">当前主题：森林小狮子</div>
+  </div>
+
+  <div class="play-area" id="playArea">
+    <div class="board-frame">
+      <div class="board-grid" id="boardGrid"></div>
+    </div>
+
+    <div class="tray-panel">
+      <div class="tray-head">
+        <span>拖动拼图块到左边空格（或点击放置）</span>
+        <div class="mini-ref" id="miniRef" title="点我看大图"></div>
+      </div>
+      <div class="tray-grid" id="trayGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="preview-modal" id="previewModal">
+  <div class="preview-box">
+    <div class="preview-svg-wrap" id="previewSvgWrap"></div>
+    <p style="margin:12px 0 0;font-size:15px;font-weight:800;color:#8C7B65;">点任意地方关闭原图</p>
+  </div>
+</div>
+
+<div class="feedback-toast" id="toast"></div>
+
+<div class="win-modal" id="winModal">
+  <div class="win-card">
+    <div class="win-stars">🧩🎉⭐</div>
+    <h2 id="winTitle">拼好啦！真聪明！</h2>
+    <p id="winDesc">完整的小图画已经拼出来啦，要不要挑战下一幅？</p>
+    <div class="win-actions">
+      <button class="btn" id="replayBtn">🔁 再拼一次</button>
+      <button class="btn btn-primary" id="nextSceneBtn">➡️ 下一幅图</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // 6 幅特征鲜明、每个九宫格都能分辨的 300x300 矢量场景
+  const SCENES = [
+    {
+      id: 'lion',
+      name: '森林小狮子',
+      svg: `
+        <rect width="300" height="300" fill="#DDF3FF"/>
+        <!-- 太阳(左上) & 彩虹(中上到右上) & 白云 -->
+        <circle cx="48" cy="48" r="28" fill="#FFD43B" stroke="#F59F00" stroke-width="4"/>
+        <path d="M90,95 A110,110 0 0,1 285,95" fill="none" stroke="#FF6B6B" stroke-width="12"/>
+        <path d="M102,95 A98,98 0 0,1 273,95" fill="none" stroke="#FFD43B" stroke-width="10"/>
+        <path d="M112,95 A88,88 0 0,1 263,95" fill="none" stroke="#51CF66" stroke-width="10"/>
+        <ellipse cx="242" cy="50" rx="34" ry="18" fill="#FFFFFF"/>
+        <circle cx="226" cy="42" r="14" fill="#FFFFFF"/>
+        <circle cx="252" cy="40" r="16" fill="#FFFFFF"/>
+        <!-- 草地与小路(底部) -->
+        <path d="M0,205 Q150,185 300,205 L300,300 L0,300 Z" fill="#8CE99A"/>
+        <path d="M0,235 Q150,215 300,235 L300,300 L0,300 Z" fill="#51CF66"/>
+        <!-- 左侧小树 -->
+        <rect x="30" y="155" width="16" height="65" rx="6" fill="#A06B3B"/>
+        <circle cx="38" cy="135" r="32" fill="#2ECC71"/>
+        <circle cx="20" cy="148" r="20" fill="#27AE60"/>
+        <!-- 右侧蝴蝶与花 -->
+        <circle cx="258" cy="140" r="10" fill="#FF9FF3"/>
+        <circle cx="272" cy="140" r="10" fill="#FECA57"/>
+        <ellipse cx="265" cy="142" rx="4" ry="12" fill="#5A4E3C"/>
+        <line x1="255" y1="225" x2="255" y2="275" stroke="#1E8449" stroke-width="5"/>
+        <circle cx="255" cy="222" r="13" fill="#FF6B6B"/>
+        <circle cx="255" cy="222" r="5" fill="#FDE047"/>
+        <!-- 左下红蘑菇 -->
+        <rect x="38" y="250" width="18" height="28" rx="6" fill="#FFF3E0"/>
+        <path d="M22,254 Q47,214 72,254 Z" fill="#FF6B6B"/>
+        <circle cx="38" cy="240" r="4" fill="#FFF"/>
+        <circle cx="55" cy="244" r="3.5" fill="#FFF"/>
+        <!-- 中心小狮子 -->
+        <circle cx="150" cy="158" r="58" fill="#FF922B" stroke="#D9480F" stroke-width="4"/>
+        <circle cx="110" cy="112" r="16" fill="#FF922B" stroke="#D9480F" stroke-width="4"/>
+        <circle cx="190" cy="112" r="16" fill="#FF922B" stroke="#D9480F" stroke-width="4"/>
+        <circle cx="150" cy="158" r="42" fill="#FFD43B"/>
+        <circle cx="135" cy="150" r="5.5" fill="#3D2C1E"/>
+        <circle cx="165" cy="150" r="5.5" fill="#3D2C1E"/>
+        <polygon points="144,162 156,162 150,170" fill="#D9480F"/>
+        <path d="M138,174 Q150,186 162,174" fill="none" stroke="#3D2C1E" stroke-width="3.5" stroke-linecap="round"/>
+        <rect x="122" y="210" width="56" height="58" rx="22" fill="#FFD43B" stroke="#D9480F" stroke-width="3.5"/>
+      `
+    },
+    {
+      id: 'space',
+      name: '太空奇遇',
+      svg: `
+        <rect width="300" height="300" fill="#1E293B"/>
+        <!-- 星星点缀 -->
+        <circle cx="88" cy="40" r="3.5" fill="#FFF"/>
+        <circle cx="195" cy="34" r="4" fill="#FDE047"/>
+        <circle cx="42" cy="152" r="3.5" fill="#FFF"/>
+        <circle cx="264" cy="148" r="4" fill="#FDE047"/>
+        <circle cx="145" cy="276" r="3.5" fill="#FFF"/>
+        <!-- 左上金月亮 -->
+        <path d="M58,24 A32,32 0 1,0 82,78 A24,24 0 1,1 58,24 Z" fill="#FDE047"/>
+        <!-- 右上土星 -->
+        <circle cx="242" cy="56" r="24" fill="#FF9F43"/>
+        <ellipse cx="242" cy="56" rx="44" ry="10" transform="rotate(-18 242 56)" fill="none" stroke="#FDE047" stroke-width="6"/>
+        <!-- 左下蓝色地球 -->
+        <circle cx="52" cy="246" r="36" fill="#3B82F6"/>
+        <path d="M32,232 Q52,222 64,242 Q50,262 32,250 Z" fill="#2ECC71"/>
+        <path d="M62,256 Q78,248 80,268 Z" fill="#2ECC71"/>
+        <!-- 右下绿色小飞碟 -->
+        <ellipse cx="245" cy="238" rx="34" ry="13" fill="#94A3B8"/>
+        <path d="M225,234 A20,20 0 0,1 265,234 Z" fill="#55EFC4"/>
+        <circle cx="228" cy="240" r="4" fill="#FDE047"/>
+        <circle cx="245" cy="242" r="4" fill="#FDE047"/>
+        <circle cx="262" cy="240" r="4" fill="#FDE047"/>
+        <!-- 中心大火箭 -->
+        <path d="M124,218 L150,282 L176,218 Z" fill="#FF9F43"/>
+        <path d="M134,218 L150,262 L166,218 Z" fill="#FDE047"/>
+        <polygon points="116,178 90,218 122,212" fill="#FF6B6B"/>
+        <polygon points="184,178 210,218 178,212" fill="#FF6B6B"/>
+        <path d="M150,42 Q194,104 182,216 L118,216 Q106,104 150,42 Z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="3"/>
+        <path d="M150,42 Q176,78 180,96 L120,96 Q124,78 150,42 Z" fill="#FF6B6B"/>
+        <circle cx="150" cy="144" r="22" fill="#38BDF8" stroke="#64748B" stroke-width="5"/>
+        <circle cx="143" cy="138" r="6" fill="rgba(255,255,255,0.65)"/>
+      `
+    },
+    {
+      id: 'ocean',
+      name: '海底世界',
+      svg: `
+        <rect width="300" height="300" fill="#A5E8FF"/>
+        <path d="M0,115 Q75,98 150,115 T300,115 L300,300 L0,300 Z" fill="#4FC3F7"/>
+        <!-- 太阳(左上) & 红色螃蟹/岛屿(右上) -->
+        <circle cx="46" cy="46" r="24" fill="#FFD43B"/>
+        <ellipse cx="246" cy="60" rx="34" ry="16" fill="#FFFFFF"/>
+        <circle cx="232" cy="52" r="14" fill="#FFFFFF"/>
+        <!-- 海底沙滩 -->
+        <path d="M0,242 Q150,224 300,242 L300,300 L0,300 Z" fill="#FDE68A"/>
+        <!-- 左下绿海草与海星 -->
+        <path d="M26,285 Q14,240 34,210 Q48,240 38,285 Z" fill="#2ECC71"/>
+        <path d="M52,285 Q66,245 48,218 Q40,248 48,285 Z" fill="#27AE60"/>
+        <polygon points="82,254 88,266 102,266 91,274 95,286 82,279 69,286 73,274 62,266 76,266" fill="#FF6B6B"/>
+        <!-- 右侧橘色小丑鱼 & 右下紫色贝壳 -->
+        <ellipse cx="248" cy="176" rx="26" ry="16" fill="#FF9F43"/>
+        <polygon points="272,176 290,162 290,190" fill="#FF6B6B"/>
+        <rect x="242" y="161" width="7" height="30" fill="#FFFFFF"/>
+        <circle cx="232" cy="173" r="3.5" fill="#1F2937"/>
+        <path d="M216,276 Q246,236 276,276 Z" fill="#D980FA"/>
+        <!-- 中心大蓝鲸鱼 & 水花 -->
+        <path d="M148,118 Q138,72 114,68" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+        <path d="M154,118 Q164,72 188,68" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+        <path d="M74,176 Q74,114 150,114 Q218,114 218,176 Q218,216 146,216 Q88,216 74,176 Z" fill="#2E86DE"/>
+        <polygon points="78,176 44,152 54,180 42,202" fill="#2E86DE"/>
+        <path d="M108,194 Q158,194 208,184 Q198,216 146,216 Q118,216 108,194 Z" fill="#DFF9FB"/>
+        <circle cx="188" cy="156" r="6" fill="#1F2937"/>
+        <circle cx="190" cy="154" r="2" fill="#FFF"/>
+      `
+    },
+    {
+      id: 'train',
+      name: '彩虹小火车',
+      svg: `
+        <rect width="300" height="300" fill="#D8F3FF"/>
+        <!-- 太阳(左上) & 彩虹(右上) -->
+        <circle cx="44" cy="46" r="24" fill="#FFD43B" stroke="#F59F00" stroke-width="4"/>
+        <path d="M150,120 A110,110 0 0,1 295,120" fill="none" stroke="#FF6B6B" stroke-width="11"/>
+        <path d="M161,120 A99,99 0 0,1 284,120" fill="none" stroke="#FF9F43" stroke-width="11"/>
+        <path d="M172,120 A88,88 0 0,1 273,120" fill="none" stroke="#2ECC71" stroke-width="11"/>
+        <!-- 草坡与铁轨 -->
+        <path d="M0,210 Q150,190 300,210 L300,300 L0,300 Z" fill="#7BED9F"/>
+        <rect x="0" y="232" width="300" height="12" fill="#8B5E3C"/>
+        <rect x="0" y="246" width="300" height="6" fill="#5A4E3C"/>
+        <!-- 左下和右下鲜花 -->
+        <circle cx="38" cy="272" r="11" fill="#FF6B6B"/>
+        <circle cx="38" cy="272" r="4" fill="#FDE047"/>
+        <circle cx="148" cy="274" r="11" fill="#FF9FF3"/>
+        <circle cx="148" cy="274" r="4" fill="#FDE047"/>
+        <circle cx="262" cy="270" r="11" fill="#FECA57"/>
+        <circle cx="262" cy="270" r="4" fill="#FFF"/>
+        <!-- 烟囱云朵(中上) -->
+        <circle cx="76" cy="96" r="14" fill="#FFFFFF"/>
+        <circle cx="98" cy="76" r="18" fill="#FFFFFF"/>
+        <circle cx="122" cy="62" r="15" fill="#FFFFFF"/>
+        <!-- 火车头(左侧-中间) -->
+        <rect x="64" y="114" width="20" height="32" rx="4" fill="#5A4E3C"/>
+        <rect x="44" y="142" width="112" height="72" rx="14" fill="#FF6B6B" stroke="#C0392B" stroke-width="3"/>
+        <rect x="104" y="110" width="56" height="46" rx="10" fill="#FF9F43" stroke="#C0392B" stroke-width="3"/>
+        <rect x="116" y="122" width="32" height="24" rx="5" fill="#E0F7FF"/>
+        <circle cx="70" cy="222" r="17" fill="#4A3520" stroke="#FDE047" stroke-width="4"/>
+        <circle cx="132" cy="222" r="19" fill="#4A3520" stroke="#FDE047" stroke-width="4"/>
+        <!-- 绿色车厢(右侧) -->
+        <rect x="156" y="196" width="18" height="8" fill="#5A4E3C"/>
+        <rect x="172" y="138" width="106" height="76" rx="14" fill="#2ECC71" stroke="#1E8449" stroke-width="3"/>
+        <rect x="188" y="152" width="30" height="24" rx="6" fill="#E0F7FF"/>
+        <rect x="230" y="152" width="30" height="24" rx="6" fill="#E0F7FF"/>
+        <circle cx="196" cy="222" r="16" fill="#4A3520" stroke="#FDE047" stroke-width="4"/>
+        <circle cx="254" cy="222" r="16" fill="#4A3520" stroke="#FDE047" stroke-width="4"/>
+      `
+    },
+    {
+      id: 'house',
+      name: '蘑菇童话屋',
+      svg: `
+        <rect width="300" height="300" fill="#E0F4FF"/>
+        <!-- 彩虹(左上) & 太阳(右上) -->
+        <path d="M10,105 A95,95 0 0,1 180,105" fill="none" stroke="#FF6B6B" stroke-width="10"/>
+        <path d="M20,105 A85,85 0 0,1 170,105" fill="none" stroke="#FECA57" stroke-width="10"/>
+        <path d="M30,105 A75,75 0 0,1 160,105" fill="none" stroke="#54A0FF" stroke-width="10"/>
+        <circle cx="252" cy="48" r="26" fill="#FFD43B" stroke="#F59F00" stroke-width="4"/>
+        <!-- 草坪与石头小路 -->
+        <path d="M0,210 Q150,192 300,210 L300,300 L0,300 Z" fill="#7BED9F"/>
+        <path d="M126,236 L174,236 L194,300 L106,300 Z" fill="#E6DEC8"/>
+        <!-- 左边松树 & 花朵 -->
+        <rect x="34" y="190" width="14" height="36" fill="#8B5E3C"/>
+        <polygon points="41,118 14,194 68,194" fill="#27AE60"/>
+        <circle cx="48" cy="264" r="12" fill="#FF9FF3"/>
+        <circle cx="48" cy="264" r="5" fill="#FDE047"/>
+        <!-- 右边小白兔 & 栅栏 -->
+        <rect x="218" y="204" width="66" height="22" rx="4" fill="#F5E6CA"/>
+        <circle cx="254" cy="262" r="20" fill="#FFFFFF"/>
+        <ellipse cx="246" cy="236" rx="6" ry="16" fill="#FFFFFF"/>
+        <ellipse cx="262" cy="236" rx="6" ry="16" fill="#FFFFFF"/>
+        <circle cx="248" cy="258" r="2.8" fill="#333"/>
+        <circle cx="260" cy="258" r="2.8" fill="#333"/>
+        <circle cx="254" cy="264" r="3" fill="#FF6B6B"/>
+        <!-- 中间蘑菇房子 -->
+        <rect x="190" y="72" width="18" height="34" rx="4" fill="#A06B3B"/>
+        <rect x="94" y="142" width="112" height="96" rx="22" fill="#FFF8EB" stroke="#E6DEC8" stroke-width="3"/>
+        <path d="M64,154 Q150,48 236,154 Z" fill="#FF6B6B" stroke="#C0392B" stroke-width="3"/>
+        <circle cx="118" cy="116" r="11" fill="#FFFFFF"/>
+        <circle cx="164" cy="100" r="14" fill="#FFFFFF"/>
+        <circle cx="192" cy="128" r="9" fill="#FFFFFF"/>
+        <path d="M132,238 L132,190 A18,18 0 0,1 168,190 L168,238 Z" fill="#FF9F43" stroke="#B35C00" stroke-width="3"/>
+        <circle cx="122" cy="176" r="12" fill="#74B9FF" stroke="#5A4E3C" stroke-width="3"/>
+        <circle cx="178" cy="176" r="12" fill="#74B9FF" stroke="#5A4E3C" stroke-width="3"/>
+      `
+    },
+    {
+      id: 'dino',
+      name: '恐龙乐园',
+      svg: `
+        <rect width="300" height="300" fill="#FFF5D6"/>
+        <!-- 左上小火山 & 右上太阳 -->
+        <polygon points="10,126 42,60 72,60 104,126" fill="#A06B3B"/>
+        <path d="M40,60 Q57,42 74,60 Z" fill="#FF6B6B"/>
+        <circle cx="57" cy="36" r="11" fill="#CBD5E1"/>
+        <circle cx="72" cy="22" r="9" fill="#E2E8F0"/>
+        <circle cx="252" cy="46" r="24" fill="#FF9F43"/>
+        <!-- 草地 -->
+        <path d="M0,214 Q150,196 300,214 L300,300 L0,300 Z" fill="#8CE99A"/>
+        <!-- 右边椰子树 -->
+        <path d="M254,226 Q262,166 248,116" fill="none" stroke="#A06B3B" stroke-width="14" stroke-linecap="round"/>
+        <ellipse cx="222" cy="116" rx="26" ry="10" transform="rotate(-20 222 116)" fill="#27AE60"/>
+        <ellipse cx="272" cy="116" rx="26" ry="10" transform="rotate(20 272 116)" fill="#2ECC71"/>
+        <ellipse cx="248" cy="100" rx="12" ry="22" fill="#2ECC71"/>
+        <!-- 左下大恐龙蛋 & 右下花 -->
+        <ellipse cx="52" cy="254" rx="24" ry="30" fill="#FFFFFF" stroke="#E6DEC8" stroke-width="3"/>
+        <circle cx="44" cy="244" r="6" fill="#FF9F43"/>
+        <circle cx="62" cy="260" r="7" fill="#54A0FF"/>
+        <circle cx="252" cy="266" r="13" fill="#FF6B6B"/>
+        <circle cx="252" cy="266" r="5" fill="#FDE047"/>
+        <!-- 中心微笑长颈龙 -->
+        <path d="M128,176 Q100,178 86,216 L124,218 Z" fill="#2ECC71"/>
+        <ellipse cx="152" cy="196" rx="46" ry="34" fill="#2ECC71"/>
+        <rect x="122" y="216" width="16" height="36" rx="7" fill="#27AE60"/>
+        <rect x="166" y="216" width="16" height="36" rx="7" fill="#27AE60"/>
+        <path d="M180,178 Q192,126 184,96" fill="none" stroke="#2ECC71" stroke-width="24" stroke-linecap="round"/>
+        <ellipse cx="198" cy="90" rx="24" ry="18" fill="#2ECC71"/>
+        <circle cx="204" cy="84" r="4" fill="#1F2937"/>
+        <path d="M192,98 Q204,106 214,98" fill="none" stroke="#1F2937" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="144" cy="186" r="7" fill="#A3E635"/>
+        <circle cx="164" cy="200" r="6" fill="#A3E635"/>
+      `
+    }
+  ];
+
+  const DIFF_CFG = {
+    easy:   { cols: 2, rows: 2, label: '简单', stars: 1, watermark: true },
+    medium: { cols: 3, rows: 2, label: '中等', stars: 2, watermark: true },
+    hard:   { cols: 3, rows: 3, label: '困难', stars: 3, watermark: false }
+  };
+
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.14) {
+    if (!soundEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+  }
+
+  const SFX = {
+    pick()  { playTone(560, 0.07, 'sine', 0, 0.12); },
+    snap()  { playTone(580, 0.09, 'triangle', 0, 0.15); playTone(760, 0.12, 'triangle', 0.06, 0.15); },
+    wrong() { playTone(240, 0.12, 'triangle', 0, 0.12); playTone(190, 0.16, 'triangle', 0.1, 0.1); },
+    win()   {
+      [523, 587, 659, 784, 880, 1046].forEach((n, i) => playTone(n, 0.22, 'triangle', i * 0.08, 0.18));
+    }
+  };
+
+  let cachedZhVoice = null;
+  function findChineseVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return null;
+    const cnVoice = voices.find(v =>
+      /zh[-_]?cn/i.test(v.lang) ||
+      /普通话|中国大陆|huihui|yaoyao|kangkang|xiaoxiao|yunxi|ting-ting|google\s*普通话/i.test(v.name)
+    );
+    if (cnVoice) return cnVoice;
+    return voices.find(v =>
+      /^zh/i.test(v.lang) ||
+      /cmn/i.test(v.lang) ||
+      /chinese|中文|国语|國語/i.test(v.name)
+    ) || null;
+  }
+
+  if ('speechSynthesis' in window) {
+    cachedZhVoice = findChineseVoice();
+    window.speechSynthesis.onvoiceschanged = () => {
+      cachedZhVoice = findChineseVoice();
+    };
+  }
+
+  function speakCN(chineseText) {
+    if (!soundEnabled || !('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!cachedZhVoice && voices.length > 0) cachedZhVoice = findChineseVoice();
+    if (voices.length > 0 && !cachedZhVoice) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(chineseText);
+      if (cachedZhVoice) {
+        u.voice = cachedZhVoice;
+        u.lang = cachedZhVoice.lang || 'zh-CN';
+      } else {
+        u.lang = 'zh-CN';
+      }
+      u.rate = 0.98;
+      u.pitch = 1.14;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  const playArea = document.getElementById('playArea');
+  const boardGrid = document.getElementById('boardGrid');
+  const trayGrid = document.getElementById('trayGrid');
+  const miniRef = document.getElementById('miniRef');
+  const starCountEl = document.getElementById('starCount');
+  const sceneTitleEl = document.getElementById('sceneTitle');
+  const diffTabs = document.getElementById('diffTabs');
+  const previewModal = document.getElementById('previewModal');
+  const previewSvgWrap = document.getElementById('previewSvgWrap');
+  const toastEl = document.getElementById('toast');
+  const winModal = document.getElementById('winModal');
+  const winTitleEl = document.getElementById('winTitle');
+  const winDescEl = document.getElementById('winDesc');
+
+  const previewBtn = document.getElementById('previewBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const shuffleBtn = document.getElementById('shuffleBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const fullBtn = document.getElementById('fullBtn');
+  const replayBtn = document.getElementById('replayBtn');
+  const nextSceneBtn = document.getElementById('nextSceneBtn');
+
+  let stars = 0;
+  let currentDiff = 'easy';
+  let sceneIdx = 0;
+  let pieces = []; // { id, r, c, index, placed }
+  let selectedPieceId = null;
+  let hintPieceId = null;
+  let hintSlotIdx = null;
+  let completed = false;
+  let boardPx = 288;
+  let toastTimer = null;
+  let dragState = null;
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function addStars(n = 1) {
+    stars += n;
+    starCountEl.textContent = stars;
+    if (window.KidsCommon) {
+      window.KidsCommon.addStars(n);
+    }
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function getTileSVG(scene, r, c, cols, rows) {
+    const tw = 300 / cols;
+    const th = 300 / rows;
+    const vx = c * tw;
+    const vy = r * th;
+    return `<svg viewBox="${vx} ${vy} ${tw} ${th}" preserveAspectRatio="none">${scene.svg}</svg>`;
+  }
+
+  function getFullSVG(scene) {
+    return `<svg viewBox="0 0 300 300">${scene.svg}</svg>`;
+  }
+
+  function fitBoard() {
+    const areaW = playArea.clientWidth;
+    const areaH = playArea.clientHeight;
+    if (areaW <= 0 || areaH <= 0) return;
+
+    const isWide = areaW >= 680;
+    let maxBoard;
+    if (isWide) {
+      maxBoard = Math.floor(Math.min(areaH - 28, areaW * 0.46, 408));
+    } else {
+      const trayReserve = currentDiff === 'hard' ? 186 : 144;
+      maxBoard = Math.floor(Math.min(areaW - 36, areaH - trayReserve, 324));
+    }
+    maxBoard = Math.max(168, maxBoard);
+    boardPx = Math.floor(maxBoard / 6) * 6;
+
+    boardGrid.style.width = `${boardPx}px`;
+    boardGrid.style.height = `${boardPx}px`;
+
+    // 同步调整托盘拼图块大小（等比例缩小，既清楚又整齐）
+    const cfg = DIFF_CFG[currentDiff];
+    const scale = currentDiff === 'hard' ? (isWide ? 0.84 : 0.72) : (isWide ? 0.68 : 0.56);
+    const pw = Math.round((boardPx / cfg.cols) * scale);
+    const ph = Math.round((boardPx / cfg.rows) * scale);
+    document.querySelectorAll('.piece-card').forEach(el => {
+      el.style.width = `${pw}px`;
+      el.style.height = `${ph}px`;
+    });
+  }
+
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(fitBoard).observe(playArea);
+  }
+  window.addEventListener('resize', fitBoard);
+
+  function removeAllGhosts() {
+    document.querySelectorAll('.drag-ghost').forEach(g => g.remove());
+    document.querySelectorAll('.piece-card').forEach(el => {
+      el.style.opacity = '';
+    });
+  }
+
+  function clearDropHighlights() {
+    boardGrid.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  }
+
+  function cleanupDrag() {
+    window.removeEventListener('pointermove', handlePointerMove);
+    window.removeEventListener('pointerup', handlePointerUp);
+    window.removeEventListener('pointercancel', handlePointerUp);
+    if (dragState && dragState.sourceEl) {
+      try {
+        if (dragState.sourceEl.hasPointerCapture(dragState.pointerId)) {
+          dragState.sourceEl.releasePointerCapture(dragState.pointerId);
+        }
+      } catch (_) {}
+      dragState.sourceEl.removeEventListener('lostpointercapture', handleLostCapture);
+    }
+    dragState = null;
+    clearDropHighlights();
+    removeAllGhosts();
+  }
+
+  function handleLostCapture(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    cleanupDrag();
+  }
+
+  window.addEventListener('blur', cleanupDrag);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cleanupDrag();
+  });
+
+  function startPuzzle(newSceneIdx = sceneIdx) {
+    cleanupDrag();
+    stopConfetti();
+    winModal.classList.remove('open');
+    previewModal.classList.remove('open');
+
+    sceneIdx = (newSceneIdx + SCENES.length) % SCENES.length;
+    const scene = SCENES[sceneIdx];
+    const cfg = DIFF_CFG[currentDiff];
+
+    completed = false;
+    selectedPieceId = null;
+    hintPieceId = null;
+    hintSlotIdx = null;
+
+    sceneTitleEl.textContent = `当前主题：${scene.name}`;
+    miniRef.innerHTML = getFullSVG(scene);
+    previewSvgWrap.innerHTML = getFullSVG(scene);
+
+    const raw = [];
+    for (let r = 0; r < cfg.rows; r++) {
+      for (let c = 0; c < cfg.cols; c++) {
+        const index = r * cfg.cols + c;
+        raw.push({
+          id: `pz-${index}`,
+          r,
+          c,
+          index,
+          placed: false
+        });
+      }
+    }
+    pieces = shuffle(raw);
+    render();
+    fitBoard();
+  }
+
+  function render() {
+    removeAllGhosts();
+    const cfg = DIFF_CFG[currentDiff];
+    const scene = SCENES[sceneIdx];
+
+    boardGrid.style.gridTemplateColumns = `repeat(${cfg.cols}, 1fr)`;
+    boardGrid.style.gridTemplateRows = `repeat(${cfg.rows}, 1fr)`;
+    boardGrid.classList.toggle('completed', completed);
+    boardGrid.innerHTML = '';
+
+    for (let r = 0; r < cfg.rows; r++) {
+      for (let c = 0; c < cfg.cols; c++) {
+        const idx = r * cfg.cols + c;
+        const piece = pieces.find(p => p.index === idx);
+        const slot = document.createElement('div');
+        slot.dataset.index = idx;
+
+        if (piece && piece.placed) {
+          slot.className = 'board-slot filled';
+          slot.innerHTML = getTileSVG(scene, r, c, cfg.cols, cfg.rows);
+        } else {
+          slot.className = `board-slot empty ${hintSlotIdx === idx ? 'hint-glow' : ''}`;
+          if (cfg.watermark) {
+            slot.innerHTML = `<div class="slot-watermark">${getTileSVG(scene, r, c, cfg.cols, cfg.rows)}</div>`;
+          } else {
+            slot.innerHTML = `<span class="slot-num">${idx + 1}</span>`;
+          }
+          slot.addEventListener('click', () => onSlotClick(idx, slot));
+        }
+
+        boardGrid.appendChild(slot);
+      }
+    }
+
+    trayGrid.innerHTML = '';
+    pieces.forEach(p => {
+      if (p.placed) return;
+      const card = document.createElement('div');
+      card.className = `piece-card ${selectedPieceId === p.id ? 'selected' : ''} ${hintPieceId === p.id ? 'hint-glow' : ''}`;
+      card.innerHTML = getTileSVG(scene, p.r, p.c, cfg.cols, cfg.rows);
+      card.addEventListener('pointerdown', (e) => handlePiecePointerDown(e, p));
+      trayGrid.appendChild(card);
+    });
+
+    fitBoard();
+  }
+
+  function onSlotClick(slotIdx, slotEl) {
+    ensureAudio();
+    if (completed || selectedPieceId === null) return;
+    const piece = pieces.find(p => p.id === selectedPieceId);
+    if (!piece || piece.placed) return;
+    tryPlacePiece(piece, slotIdx, slotEl);
+  }
+
+  function tryPlacePiece(piece, slotIdx, slotEl) {
+    if (completed || piece.placed) return;
+
+    if (piece.index === slotIdx) {
+      piece.placed = true;
+      selectedPieceId = null;
+      hintPieceId = null;
+      hintSlotIdx = null;
+
+      if (pieces.every(p => p.placed)) {
+        completed = true;
+        const cfg = DIFF_CFG[currentDiff];
+        const scene = SCENES[sceneIdx];
+        addStars(cfg.stars);
+        SFX.win();
+        render();
+        startConfetti();
+        speakCN(`太棒了！你拼好了${scene.name}`);
+
+        winTitleEl.textContent = `${scene.name} 拼好啦！`;
+        winDescEl.textContent = `${cfg.label}难度完成，奖励 ${cfg.stars} 颗星星！`;
+        setTimeout(() => {
+          winModal.classList.add('open');
+        }, 650);
+      } else {
+        SFX.snap();
+        render();
+      }
+    } else {
+      selectedPieceId = null;
+      SFX.wrong();
+      render();
+      const targetSlot = boardGrid.querySelector(`.board-slot.empty[data-index="${slotIdx}"]`);
+      if (targetSlot) {
+        targetSlot.classList.add('wrong');
+        setTimeout(() => targetSlot.classList.remove('wrong'), 400);
+      }
+      showToast('位置不对哦，再看看图案对不对得上~');
+      speakCN('位置不对哦，换个格子试试');
+    }
+  }
+
+  // ===== 统一 Pointer Events 拖拽与点击 =====
+  function handlePiecePointerDown(e, piece) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (completed || piece.placed || dragState) return;
+
+    e.preventDefault();
+    ensureAudio();
+    removeAllGhosts();
+
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+
+    dragState = {
+      pointerId: e.pointerId,
+      piece,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      rect,
+      dragging: false,
+      ghost: null,
+      sourceEl: el
+    };
+
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    el.addEventListener('lostpointercapture', handleLostCapture);
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+  }
+
+  function findDropSlot(cloneRect, pointerX, pointerY) {
+    const slots = Array.from(boardGrid.querySelectorAll('.board-slot.empty'));
+    const cx = cloneRect.left + cloneRect.width / 2;
+    const cy = cloneRect.top + cloneRect.height / 2;
+    let best = null;
+    let bestDist = Infinity;
+    const pad = 14;
+
+    for (const s of slots) {
+      const r = s.getBoundingClientRect();
+      const hitCenter = cx >= r.left - pad && cx <= r.right + pad && cy >= r.top - pad && cy <= r.bottom + pad;
+      const hitPointer = pointerX >= r.left - pad && pointerX <= r.right + pad && pointerY >= r.top - pad && pointerY <= r.bottom + pad;
+      if (hitCenter || hitPointer) {
+        const dist = Math.hypot(cx - (r.left + r.width / 2), cy - (r.top + r.height / 2));
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = s;
+        }
+      }
+    }
+    return best;
+  }
+
+  function handlePointerMove(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+
+    if (!dragState.dragging && Math.hypot(dx, dy) > 10) {
+      dragState.dragging = true;
+      selectedPieceId = null;
+      SFX.pick();
+
+      removeAllGhosts();
+      const ghost = dragState.sourceEl.cloneNode(true);
+      ghost.classList.remove('selected', 'hint-glow');
+      ghost.classList.add('drag-ghost');
+      ghost.style.width = `${dragState.rect.width}px`;
+      ghost.style.height = `${dragState.rect.height}px`;
+      document.body.appendChild(ghost);
+
+      dragState.ghost = ghost;
+      dragState.sourceEl.style.opacity = '0.25';
+    }
+
+    if (dragState.dragging && dragState.ghost) {
+      e.preventDefault();
+      const x = e.clientX - dragState.offsetX;
+      const y = e.clientY - dragState.offsetY;
+      dragState.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.08)`;
+
+      clearDropHighlights();
+      const hovered = findDropSlot(dragState.ghost.getBoundingClientRect(), e.clientX, e.clientY);
+      if (hovered) hovered.classList.add('drag-over');
+    }
+  }
+
+  function handlePointerUp(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+
+    const { piece, dragging, ghost, sourceEl } = dragState;
+    const ghostRect = ghost ? ghost.getBoundingClientRect() : null;
+
+    if (e.type === 'pointerup' && dragging && ghost && ghostRect) {
+      const targetSlot = findDropSlot(ghostRect, e.clientX, e.clientY);
+      if (targetSlot) {
+        cleanupDrag();
+        tryPlacePiece(piece, Number(targetSlot.dataset.index), targetSlot);
+        return;
+      }
+
+      const originRect = sourceEl.getBoundingClientRect();
+      const cloneRef = ghost;
+      const srcRef = sourceEl;
+      dragState.ghost = null;
+      cleanupDrag();
+      srcRef.style.opacity = '0.25';
+      document.body.appendChild(cloneRef);
+      cloneRef.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+      requestAnimationFrame(() => {
+        cloneRef.style.transform = `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(1)`;
+        cloneRef.style.opacity = '0.85';
+      });
+      setTimeout(() => {
+        cloneRef.remove();
+        srcRef.style.opacity = '';
+      }, 180);
+    } else if (e.type === 'pointerup') {
+      cleanupDrag();
+      selectedPieceId = selectedPieceId === piece.id ? null : piece.id;
+      if (selectedPieceId) SFX.pick();
+      render();
+    } else {
+      cleanupDrag();
+    }
+  }
+
+  // ===== 难度与顶部按钮控制 =====
+  diffTabs.addEventListener('click', (e) => {
+    const tab = e.target.closest('.diff-tab');
+    if (!tab) return;
+    ensureAudio();
+    SFX.pick();
+    currentDiff = tab.dataset.diff;
+
+    diffTabs.querySelectorAll('.diff-tab').forEach(btn => {
+      btn.classList.remove('active-easy', 'active-medium', 'active-hard');
+    });
+    tab.classList.add(`active-${currentDiff}`);
+
+    const cfg = DIFF_CFG[currentDiff];
+    speakCN(`已切换到${cfg.label}难度`);
+    startPuzzle(sceneIdx);
+  });
+
+  function openPreview() {
+    ensureAudio();
+    SFX.pick();
+    previewModal.classList.add('open');
+  }
+
+  previewBtn.addEventListener('click', openPreview);
+  miniRef.addEventListener('click', openPreview);
+  previewModal.addEventListener('click', () => previewModal.classList.remove('open'));
+
+  hintBtn.addEventListener('click', () => {
+    ensureAudio();
+    if (completed) return;
+    const remain = pieces.find(p => !p.placed);
+    if (!remain) return;
+    hintPieceId = remain.id;
+    hintSlotIdx = remain.index;
+    SFX.pick();
+    showToast('小提示：把发光的拼图块放到亮橙色格子里！');
+    speakCN('把发光的拼图放到亮晶晶的格子里');
+    render();
+  });
+
+  shuffleBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    startPuzzle(sceneIdx + 1);
+  });
+
+  replayBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    startPuzzle(sceneIdx);
+  });
+
+  nextSceneBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    startPuzzle(sceneIdx + 1);
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊 声音' : '🔇 静音';
+    soundBtn.classList.toggle('on', soundEnabled);
+    if (!soundEnabled && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    } else if (soundEnabled) {
+      SFX.pick();
+    }
+  });
+
+  fullBtn.addEventListener('click', () => {
+    SFX.pick();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    fullBtn.textContent = document.fullscreenElement ? '⛶ 退出' : '⛶ 全屏';
+  });
+
+  // 撒花彩带
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const ctx = confettiCanvas.getContext('2d');
+  let particles = [];
+  let confettiAnimId = null;
+
+  function resizeCanvas() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function startConfetti() {
+    const colors = ['#FF9F43', '#2ECC71', '#54A0FF', '#FF6B6B', '#FECA57'];
+    particles = Array.from({ length: 110 }, () => ({
+      x: Math.random() * confettiCanvas.width,
+      y: Math.random() * -confettiCanvas.height,
+      w: 9 + Math.random() * 8,
+      h: 6 + Math.random() * 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vy: 2.5 + Math.random() * 4,
+      vx: (Math.random() - 0.5) * 3,
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.2
+    }));
+    loopConfetti();
+  }
+
+  function loopConfetti() {
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vRot;
+      if (p.y > confettiCanvas.height + 20) {
+        p.y = -20;
+        p.x = Math.random() * confettiCanvas.width;
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    confettiAnimId = requestAnimationFrame(loopConfetti);
+  }
+
+  function stopConfetti() {
+    if (confettiAnimId) {
+      cancelAnimationFrame(confettiAnimId);
+      confettiAnimId = null;
+    }
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  }
+
+  startPuzzle(0);
+})();
+</script>
+<script src="../../common/common.js"></script>
+</body>
+</html>

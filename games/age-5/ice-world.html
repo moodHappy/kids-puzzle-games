@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>冰雪大世界</title>
+  <meta name="game-icon" content="❄️" />
+  <meta name="game-desc" content="拼搭冰雕与企鹅滑冰" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      padding: 12px;
+      min-height: 100vh;
+      background: #F5F0E1;
+      color: #5A4E3C;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 490;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 960px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.92);
+      border: 4px solid #E6DEC8;
+      border-radius: 28px;
+      box-shadow: 0 14px 36px rgba(90, 78, 60, 0.14);
+      overflow: hidden;
+    }
+
+    /* 顶部栏：左侧预留给 common.js 插入 🏠 返回按钮 */
+    header.top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #FFFFFF;
+      border-bottom: 2px solid #EDE6D4;
+      flex-shrink: 0;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-area h1 {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: #5A4E3C;
+      white-space: nowrap;
+    }
+
+    .star-badge {
+      background: #FFFBEB;
+      border: 2px solid #FBBF24;
+      color: #E58E26;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-left: auto;
+    }
+
+    button.btn {
+      border: none;
+      border-radius: 14px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #E6DEC8;
+      color: #5A4E3C;
+      box-shadow: 0 3px 0 #CFC3A6;
+      transition: transform 0.1s, box-shadow 0.1s;
+      font-family: inherit;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    button.btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #CFC3A6;
+    }
+
+    .btn-primary {
+      background: #FF9F43 !important;
+      color: #FFF !important;
+      box-shadow: 0 3px 0 #D97D25 !important;
+    }
+    .btn-primary:active {
+      box-shadow: 0 1px 0 #D97D25 !important;
+    }
+
+    .btn-sound.on {
+      background: #2ECC71;
+      color: #FFF;
+      box-shadow: 0 3px 0 #23A359;
+    }
+
+    /* 主游戏舞台 */
+    .game-body {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .guide-tip {
+      align-self: center;
+      font-size: clamp(13.5px, 3.4vw, 17px);
+      font-weight: 800;
+      background: #EDF8FF;
+      border: 2px solid #BEE3F8;
+      padding: 6px 16px;
+      border-radius: 999px;
+      color: #2B6CB0;
+      text-align: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      flex-shrink: 0;
+    }
+
+    /* ===== 模式1：造冰雕城堡 ===== */
+    .build-mode {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .build-stage {
+      flex: 1;
+      min-height: 170px;
+      width: 100%;
+      background: linear-gradient(180deg, #E3F4FF 0%, #F2FAFF 74%, #FFFFFF 100%);
+      border: 3px solid #D4EBF9;
+      border-radius: 24px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: 14px;
+      touch-action: none;
+    }
+
+    .blueprint-box,
+    .pedestal-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .box-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #2B6CB0;
+      background: #FFFFFF;
+      padding: 3px 12px;
+      border-radius: 999px;
+      border: 2px solid #BEE3F8;
+    }
+
+    .blueprint-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 3px;
+      background: rgba(255, 255, 255, 0.8);
+      padding: 6px;
+      border-radius: 18px;
+      border: 3px solid #BEE3F8;
+    }
+
+    .bp-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(227, 244, 255, 0.45);
+      border-radius: 8px;
+    }
+
+    .pedestal-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.72);
+      padding: 8px;
+      border-radius: 22px;
+      border: 3px solid #90CDF4;
+      box-shadow: 0 10px 24px rgba(43, 108, 176, 0.14);
+      transition: box-shadow 0.4s, border-color 0.4s;
+    }
+
+    .pedestal-grid.lit {
+      border-color: #FF9F43;
+      box-shadow: 0 0 28px rgba(84, 160, 255, 0.7), 0 0 44px rgba(255, 159, 67, 0.5);
+      animation: iceGlow 1.1s infinite alternate;
+    }
+
+    .build-slot {
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .build-slot.target {
+      background: #FFFFFF;
+      border: 2.5px dashed #63B3ED;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.16s, background 0.16s, border-color 0.16s;
+    }
+
+    .build-slot.target.drag-over {
+      transform: scale(1.08);
+      border-color: #FF9F43;
+      border-style: solid;
+      background: #FFF9EE;
+    }
+
+    .build-slot.target.hint-glow {
+      border-color: #FF9F43;
+      border-style: solid;
+      background: #FEF3C7;
+      animation: pulseSlot 0.8s infinite ease-in-out;
+    }
+
+    .build-slot.target.wrong {
+      border-color: #FF6B6B !important;
+      border-style: solid !important;
+      background: #FFECEC !important;
+      animation: shake 0.38s;
+    }
+
+    .build-slot.filled {
+      background: #EAFAF1;
+      border: 2.5px solid #2ECC71;
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .build-slot svg,
+    .bp-cell svg {
+      width: 90%;
+      height: 90%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .ice-tray {
+      background: #FAF6EB;
+      border: 3px dashed #DFD3B8;
+      border-radius: 22px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: clamp(8px, 2.5vw, 16px);
+      flex-shrink: 0;
+      touch-action: none;
+    }
+
+    .ice-card {
+      width: clamp(56px, 14vw, 80px);
+      height: clamp(56px, 14vw, 80px);
+      background: #FFFFFF;
+      border: 3px solid #D4EBF9;
+      border-radius: 18px;
+      padding: 6px;
+      box-shadow: 0 5px 0 #BEE3F8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.14s, border-color 0.14s, opacity 0.2s;
+    }
+
+    .ice-card:active {
+      cursor: grabbing;
+    }
+
+    .ice-card svg {
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .ice-card.selected {
+      transform: scale(1.08);
+      border-color: #FF9F43;
+      background: #FFF9EE;
+      box-shadow: 0 0 0 4px rgba(255, 159, 67, 0.35);
+    }
+
+    .ice-card.hint-glow {
+      border-color: #FF9F43;
+      box-shadow: 0 0 16px rgba(255, 159, 67, 0.8);
+    }
+
+    .ice-card.used {
+      opacity: 0.22;
+      pointer-events: none;
+      cursor: default;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      margin: 0;
+      z-index: 1000;
+      pointer-events: none;
+      transition: none !important;
+      border-color: #FF9F43 !important;
+      box-shadow: 0 18px 34px rgba(90, 78, 60, 0.28) !important;
+    }
+
+    /* ===== 模式2：企鹅滑冰迷宫 ===== */
+    .slide-mode {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slide-stage {
+      flex: 1;
+      min-height: 160px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ice-grid {
+      position: relative;
+      background: linear-gradient(160deg, #D9F2FF 0%, #BCE6FF 100%);
+      border: 4px solid #8CCDF5;
+      border-radius: 24px;
+      padding: 6px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: 4px;
+      box-shadow: 0 10px 26px rgba(43, 108, 176, 0.16);
+      touch-action: none;
+    }
+
+    .ice-cell {
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(20px, 5vw, 30px);
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .ice-cell.wall {
+      background: #EAF6FF;
+      box-shadow: inset 0 -3px 0 #BCE0F7;
+      cursor: default;
+    }
+
+    .ice-cell.goal {
+      background: #FFF9E6;
+      box-shadow: inset 0 0 0 2.5px #FF9F43;
+    }
+
+    .penguin-token {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -50%);
+      font-size: clamp(24px, 6vw, 36px);
+      line-height: 1;
+      z-index: 10;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.2));
+      transition: left 0.22s ease-out, top 0.22s ease-out;
+    }
+
+    .penguin-token.bump {
+      animation: bumpShake 0.28s;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      grid-template-rows: repeat(2, 48px);
+      gap: 7px;
+      justify-items: center;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .dpad-btn {
+      width: 56px;
+      height: 48px;
+      border: none;
+      border-radius: 16px;
+      background: #FF9F43;
+      color: #FFF;
+      font-size: 22px;
+      font-weight: 900;
+      box-shadow: 0 4px 0 #D97D25;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dpad-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #D97D25;
+    }
+
+    .dpad-btn.hint-dir {
+      background: #2ECC71;
+      box-shadow: 0 4px 0 #23A359;
+      animation: pulseSlot 0.8s infinite ease-in-out;
+    }
+
+    .dpad-up { grid-column: 2; grid-row: 1; }
+    .dpad-left { grid-column: 1; grid-row: 2; }
+    .dpad-down { grid-column: 2; grid-row: 2; }
+    .dpad-right { grid-column: 3; grid-row: 2; }
+
+    .feedback-toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #FFFFFF;
+      border: 3px solid #FF9F43;
+      color: #5A4E3C;
+      padding: 9px 22px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      box-shadow: 0 8px 20px rgba(90, 78, 60, 0.22);
+      z-index: 200;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .feedback-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .win-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(90, 78, 60, 0.42);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+      padding: 20px;
+    }
+
+    .win-modal.open {
+      display: flex;
+    }
+
+    .win-card {
+      background: #FFFFFF;
+      border: 5px solid #FF9F43;
+      border-radius: 32px;
+      padding: 24px;
+      max-width: 390px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(90, 78, 60, 0.28);
+      animation: popIn 0.4s ease;
+    }
+
+    .win-stars { font-size: 3rem; margin-bottom: 6px; }
+    .win-card h2 { margin: 0 0 8px; color: #5A4E3C; font-size: 1.45rem; }
+    .win-card p { margin: 0 0 18px; color: #8C7B65; font-size: 0.98rem; font-weight: 600; }
+
+    .win-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .win-actions .btn {
+      font-size: 1rem;
+      padding: 11px 22px;
+      border-radius: 16px;
+    }
+
+    @keyframes iceGlow {
+      0% { filter: drop-shadow(0 0 4px rgba(84, 160, 255, 0.4)); }
+      100% { filter: drop-shadow(0 0 14px rgba(255, 159, 67, 0.7)); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.7); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes pulseSlot {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(0.94); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    @keyframes bumpShake {
+      0%, 100% { transform: translate(-50%, -50%) translateX(0); }
+      25% { transform: translate(-50%, -50%) translateX(-6px); }
+      75% { transform: translate(-50%, -50%) translateX(6px); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 740px) {
+      body { padding: 8px; }
+      header.top-bar { padding: 8px 10px; }
+      .controls { margin-left: 0; }
+      button.btn { padding: 6px 9px; font-size: 0.78rem; }
+      .game-body { padding: 8px 10px 10px; gap: 8px; }
+      .build-stage { padding: 8px; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app-shell" id="appShell">
+  <header class="top-bar">
+    <div class="title-area">
+      <h1>❄️ 冰雪大世界</h1>
+      <span class="star-badge">⭐ <span id="starCount">0</span></span>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary" id="modeBtn">🏰 造冰雕</button>
+      <button class="btn" id="hintBtn">💡 提示</button>
+      <button class="btn" id="resetBtn">🔄 重玩</button>
+      <button class="btn btn-sound on" id="soundBtn">🔊 声音</button>
+      <button class="btn" id="fullBtn">⛶ 全屏</button>
+    </div>
+  </header>
+
+  <div class="game-body">
+    <div class="guide-tip" id="guideTip">照着左边的设计图，用彩色冰块在右边造出一样的冰雕吧！</div>
+
+    <!-- 模式1：造冰雕城堡 -->
+    <div class="build-mode" id="buildMode">
+      <div class="build-stage" id="buildStage">
+        <div class="blueprint-box">
+          <div class="box-label">📐 冰雕设计图</div>
+          <div class="blueprint-grid" id="blueprintGrid"></div>
+        </div>
+
+        <div class="pedestal-box">
+          <div class="box-label">✨ 造冰雕舞台</div>
+          <div class="pedestal-grid" id="pedestalGrid"></div>
+        </div>
+      </div>
+
+      <div class="ice-tray" id="iceTray"></div>
+    </div>
+
+    <!-- 模式2：企鹅滑冰迷宫 -->
+    <div class="slide-mode hidden" id="slideMode">
+      <div class="slide-stage" id="slideStage">
+        <div class="ice-grid" id="iceGrid"></div>
+      </div>
+
+      <div class="dpad" id="dpad">
+        <button type="button" class="dpad-btn dpad-up" data-dir="U" aria-label="向上">⬆️</button>
+        <button type="button" class="dpad-btn dpad-left" data-dir="L" aria-label="向左">⬅️</button>
+        <button type="button" class="dpad-btn dpad-down" data-dir="D" aria-label="向下">⬇️</button>
+        <button type="button" class="dpad-btn dpad-right" data-dir="R" aria-label="向右">➡️</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="feedback-toast" id="toast"></div>
+
+<div class="win-modal" id="winModal">
+  <div class="win-card">
+    <div class="win-stars">❄️🏰🐧</div>
+    <h2 id="winTitle">冰雕发光啦！</h2>
+    <p id="winDesc">漂亮的冰雪作品完成啦，继续挑战下一关吧！</p>
+    <div class="win-actions">
+      <button class="btn btn-primary" id="nextLevelBtn">➡️ 下一关</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // ===== 6 种透亮冰雕积木 SVG =====
+  const ICE_BLOCKS = {
+    roof: {
+      name: '冰尖顶',
+      svg: `<svg viewBox="0 0 80 80">
+        <polygon points="40,8 72,68 8,68" fill="#54A0FF" stroke="#2E86DE" stroke-width="4" stroke-linejoin="round"/>
+        <polygon points="40,14 54,64 26,64" fill="#90D5FF" opacity="0.65"/>
+        <line x1="26" y1="36" x2="36" y2="24" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+      </svg>`
+    },
+    cube: {
+      name: '蓝冰砖',
+      svg: `<svg viewBox="0 0 80 80">
+        <rect x="10" y="10" width="60" height="60" rx="12" fill="#74B9FF" stroke="#2E86DE" stroke-width="4"/>
+        <rect x="18" y="18" width="44" height="44" rx="8" fill="#BEE3F8" opacity="0.6"/>
+        <line x1="20" y1="26" x2="34" y2="20" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+      </svg>`
+    },
+    arch: {
+      name: '冰拱门',
+      svg: `<svg viewBox="0 0 80 80">
+        <path d="M10,70 L10,24 Q40,4 70,24 L70,70 L52,70 L52,44 A12,12 0 0,0 28,44 L28,70 Z"
+          fill="#48DBFB" stroke="#0ABDE3" stroke-width="4" stroke-linejoin="round"/>
+        <line x1="20" y1="26" x2="32" y2="18" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+      </svg>`
+    },
+    gem: {
+      name: '紫冰晶',
+      svg: `<svg viewBox="0 0 80 80">
+        <polygon points="40,8 68,36 40,72 12,36" fill="#A29BFE" stroke="#6C5CE7" stroke-width="4" stroke-linejoin="round"/>
+        <polygon points="40,14 56,36 40,62 24,36" fill="#DCD6FF" opacity="0.6"/>
+      </svg>`
+    },
+    star: {
+      name: '金冰灯',
+      svg: `<svg viewBox="0 0 80 80">
+        <polygon points="40,8 49,28 71,30 54,45 59,68 40,56 21,68 26,45 9,30 31,28"
+          fill="#FFD43B" stroke="#F08C00" stroke-width="4" stroke-linejoin="round"/>
+      </svg>`
+    },
+    snow: {
+      name: '大雪球',
+      svg: `<svg viewBox="0 0 80 80">
+        <circle cx="40" cy="40" r="29" fill="#FFFFFF" stroke="#A5D8FF" stroke-width="4"/>
+        <path d="M22,30 A20,20 0 0,1 38,18" fill="none" stroke="#D0EBFF" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="32" cy="36" r="3" fill="#5A4E3C"/>
+        <circle cx="48" cy="36" r="3" fill="#5A4E3C"/>
+        <polygon points="39,40 48,43 39,46" fill="#FF9F43"/>
+      </svg>`
+    }
+  };
+
+  // 6 座冰雕城堡设计图（3x3，null 表示空气）
+  const SCULPTURES = [
+    {
+      name: '冰雪小城堡',
+      grid: [
+        [null,   'star', null],
+        ['roof', 'cube', 'roof'],
+        ['cube', 'arch', 'cube']
+      ]
+    },
+    {
+      name: '微笑雪人塔',
+      grid: [
+        [null, 'star', null],
+        [null, 'snow', null],
+        ['cube', 'snow', 'cube']
+      ]
+    },
+    {
+      name: '水晶宝石门',
+      grid: [
+        ['gem',  'roof', 'gem'],
+        ['cube', 'cube', 'cube'],
+        ['cube', 'arch', 'cube']
+      ]
+    },
+    {
+      name: '双塔冰宫殿',
+      grid: [
+        ['roof', null,   'roof'],
+        ['cube', 'star', 'cube'],
+        ['cube', 'arch', 'cube']
+      ]
+    },
+    {
+      name: '雪人水晶屋',
+      grid: [
+        [null,   'roof', null],
+        ['gem',  'snow', 'gem'],
+        ['cube', 'arch', 'cube']
+      ]
+    },
+    {
+      name: '冰雪皇冠台',
+      grid: [
+        ['star', 'gem',  'star'],
+        ['cube', 'cube', 'cube'],
+        ['arch', 'cube', 'arch']
+      ]
+    }
+  ];
+
+  // 6 个已验证可解的 5x5 企鹅滑冰关卡（1=障碍物）
+  const SLIDE_LEVELS = [
+    {
+      start: { r: 4, c: 0 },
+      goal:  { r: 1, c: 4 },
+      walls: [[4, 3], [0, 2], [2, 4]]
+    },
+    {
+      start: { r: 0, c: 0 },
+      goal:  { r: 4, c: 4 },
+      walls: [[0, 4], [3, 3], [2, 0], [4, 1], [2, 4]]
+    },
+    {
+      start: { r: 4, c: 2 },
+      goal:  { r: 0, c: 2 },
+      walls: [[2, 2], [2, 0], [1, 4], [0, 1]]
+    },
+    {
+      start: { r: 0, c: 2 },
+      goal:  { r: 4, c: 2 },
+      walls: [[1, 2], [3, 0], [4, 4], [4, 3]]
+    },
+    {
+      start: { r: 4, c: 0 },
+      goal:  { r: 2, c: 2 },
+      walls: [[2, 0], [0, 4], [4, 3], [3, 2], [2, 3], [1, 1]]
+    },
+    {
+      start: { r: 0, c: 4 },
+      goal:  { r: 3, c: 2 },
+      walls: [[0, 1], [1, 2], [2, 4], [4, 0], [4, 3], [3, 1]]
+    }
+  ];
+
+  const DIRS = {
+    U: [-1, 0, '往上'],
+    D: [1, 0, '往下'],
+    L: [0, -1, '往左'],
+    R: [0, 1, '往右']
+  };
+
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.14) {
+    if (!soundEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+  }
+
+  const SFX = {
+    pick()  { playTone(620, 0.06, 'sine', 0, 0.11); },
+    snap()  { playTone(740, 0.08, 'triangle', 0, 0.14); playTone(980, 0.11, 'triangle', 0.05, 0.14); },
+    slide() { playTone(520, 0.12, 'sine', 0, 0.1); playTone(780, 0.14, 'sine', 0.06, 0.08); },
+    wrong() { playTone(240, 0.12, 'triangle', 0, 0.12); playTone(190, 0.15, 'triangle', 0.1, 0.1); },
+    win()   {
+      [523, 659, 784, 1046, 1318].forEach((n, i) => playTone(n, 0.22, 'triangle', i * 0.08, 0.16));
+    }
+  };
+
+  let cachedZhVoice = null;
+  function findChineseVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return null;
+    const cnVoice = voices.find(v =>
+      /zh[-_]?cn/i.test(v.lang) ||
+      /普通话|中国大陆|huihui|yaoyao|kangkang|xiaoxiao|yunxi|ting-ting|google\s*普通话/i.test(v.name)
+    );
+    if (cnVoice) return cnVoice;
+    return voices.find(v =>
+      /^zh/i.test(v.lang) ||
+      /cmn/i.test(v.lang) ||
+      /chinese|中文|国语|國語/i.test(v.name)
+    ) || null;
+  }
+
+  if ('speechSynthesis' in window) {
+    cachedZhVoice = findChineseVoice();
+    window.speechSynthesis.onvoiceschanged = () => {
+      cachedZhVoice = findChineseVoice();
+    };
+  }
+
+  function speakCN(chineseText) {
+    if (!soundEnabled || !('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!cachedZhVoice && voices.length > 0) cachedZhVoice = findChineseVoice();
+    if (voices.length > 0 && !cachedZhVoice) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(chineseText);
+      if (cachedZhVoice) {
+        u.voice = cachedZhVoice;
+        u.lang = cachedZhVoice.lang || 'zh-CN';
+      } else {
+        u.lang = 'zh-CN';
+      }
+      u.rate = 0.98;
+      u.pitch = 1.15;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  const starCountEl = document.getElementById('starCount');
+  const modeBtn = document.getElementById('modeBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const fullBtn = document.getElementById('fullBtn');
+  const guideTip = document.getElementById('guideTip');
+
+  const buildModeEl = document.getElementById('buildMode');
+  const buildStageEl = document.getElementById('buildStage');
+  const blueprintGridEl = document.getElementById('blueprintGrid');
+  const pedestalGridEl = document.getElementById('pedestalGrid');
+  const iceTrayEl = document.getElementById('iceTray');
+
+  const slideModeEl = document.getElementById('slideMode');
+  const slideStageEl = document.getElementById('slideStage');
+  const iceGridEl = document.getElementById('iceGrid');
+  const dpadEl = document.getElementById('dpad');
+
+  const toastEl = document.getElementById('toast');
+  const winModal = document.getElementById('winModal');
+  const winTitleEl = document.getElementById('winTitle');
+  const winDescEl = document.getElementById('winDesc');
+  const nextLevelBtn = document.getElementById('nextLevelBtn');
+
+  let stars = 0;
+  let mode = 'build'; // 'build' | 'slide'
+  let toastTimer = null;
+  let pendingTimers = [];
+  let dragState = null;
+
+  // 造冰雕状态
+  let sculptureIdx = 0;
+  let placedGrid = [];
+  let icePieces = [];
+  let selectedIceId = null;
+  let hintIceId = null;
+  let hintSlotKey = null;
+  let buildCompleted = false;
+
+  // 企鹅滑冰状态
+  let slideIdx = 0;
+  let slideGrid = []; // 0=冰面, 1=雪人/冰山
+  let wallIcons = [];
+  let penguin = { r: 0, c: 0 };
+  let slideGoal = { r: 0, c: 0 };
+  let slideCellSize = 52;
+  let slideMoving = false;
+  let slideWon = false;
+  let hintDir = null;
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function addStars(n = 1) {
+    stars += n;
+    starCountEl.textContent = stars;
+    if (window.KidsCommon) {
+      window.KidsCommon.addStars(n);
+    }
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+  }
+
+  function clearPendingTimers() {
+    pendingTimers.forEach(t => clearTimeout(t));
+    pendingTimers = [];
+  }
+
+  function fitLayouts() {
+    if (mode === 'build') {
+      const w = buildStageEl.clientWidth - 32;
+      const h = buildStageEl.clientHeight - 54;
+      if (w <= 0 || h <= 0) return;
+      const pedSize = Math.max(126, Math.floor(Math.min(h, w * 0.56, 282) / 3) * 3);
+      const bpSize = Math.max(96, Math.floor(pedSize * 0.62 / 3) * 3);
+
+      pedestalGridEl.style.width = `${pedSize}px`;
+      pedestalGridEl.style.height = `${pedSize}px`;
+      blueprintGridEl.style.width = `${bpSize}px`;
+      blueprintGridEl.style.height = `${bpSize}px`;
+    } else {
+      const w = slideStageEl.clientWidth - 16;
+      const h = slideStageEl.clientHeight - 12;
+      if (w <= 0 || h <= 0) return;
+      slideCellSize = Math.max(38, Math.floor((Math.min(w, h, 360) - 28) / 5));
+      const total = slideCellSize * 5 + 28;
+      iceGridEl.style.width = `${total}px`;
+      iceGridEl.style.height = `${total}px`;
+      positionPenguin(false);
+    }
+  }
+
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(fitLayouts).observe(buildStageEl);
+    new ResizeObserver(fitLayouts).observe(slideStageEl);
+  }
+  window.addEventListener('resize', fitLayouts);
+
+  function removeAllGhosts() {
+    document.querySelectorAll('.drag-ghost').forEach(g => g.remove());
+    document.querySelectorAll('.ice-card').forEach(el => {
+      el.style.opacity = '';
+    });
+  }
+
+  function clearDropHighlights() {
+    pedestalGridEl.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  }
+
+  function cleanupDrag() {
+    window.removeEventListener('pointermove', handlePointerMove);
+    window.removeEventListener('pointerup', handlePointerUp);
+    window.removeEventListener('pointercancel', handlePointerUp);
+    if (dragState && dragState.sourceEl) {
+      try {
+        if (dragState.sourceEl.hasPointerCapture(dragState.pointerId)) {
+          dragState.sourceEl.releasePointerCapture(dragState.pointerId);
+        }
+      } catch (_) {}
+      dragState.sourceEl.removeEventListener('lostpointercapture', handleLostCapture);
+    }
+    dragState = null;
+    clearDropHighlights();
+    removeAllGhosts();
+  }
+
+  function handleLostCapture(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    cleanupDrag();
+  }
+
+  window.addEventListener('blur', cleanupDrag);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cleanupDrag();
+  });
+
+  function switchMode() {
+    clearPendingTimers();
+    cleanupDrag();
+    stopConfetti();
+    winModal.classList.remove('open');
+
+    mode = mode === 'build' ? 'slide' : 'build';
+    modeBtn.textContent = mode === 'build' ? '🏰 造冰雕' : '🐧 企鹅滑冰';
+    buildModeEl.classList.toggle('hidden', mode !== 'build');
+    slideModeEl.classList.toggle('hidden', mode !== 'slide');
+
+    if (mode === 'build') {
+      guideTip.textContent = '照着左边的设计图，用彩色冰块在右边造出一样的冰雕吧！';
+      startBuildRound(sculptureIdx);
+    } else {
+      guideTip.textContent = '冰面很滑！让小企鹅撞着雪人停下来，滑到闪亮冰屋吧！';
+      startSlideRound(slideIdx);
+    }
+  }
+
+  // ===== 模式1：造冰雕城堡 =====
+  function startBuildRound(idx = sculptureIdx) {
+    clearPendingTimers();
+    cleanupDrag();
+    stopConfetti();
+    winModal.classList.remove('open');
+
+    sculptureIdx = (idx + SCULPTURES.length) % SCULPTURES.length;
+    const sc = SCULPTURES[sculptureIdx];
+
+    buildCompleted = false;
+    selectedIceId = null;
+    hintIceId = null;
+    hintSlotKey = null;
+    pedestalGridEl.classList.remove('lit');
+
+    placedGrid = Array.from({ length: 3 }, () => [null, null, null]);
+    const list = [];
+    let pid = 0;
+
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const type = sc.grid[r][c];
+        if (type) {
+          list.push({ id: `ice-${pid++}`, type, used: false });
+        }
+      }
+    }
+    icePieces = shuffle(list);
+
+    renderBuild();
+    fitLayouts();
+  }
+
+  function renderBuild() {
+    removeAllGhosts();
+    const sc = SCULPTURES[sculptureIdx];
+
+    // 左侧设计图
+    blueprintGridEl.innerHTML = '';
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'bp-cell';
+        const t = sc.grid[r][c];
+        if (t) cell.innerHTML = ICE_BLOCKS[t].svg;
+        blueprintGridEl.appendChild(cell);
+      }
+    }
+
+    // 右侧建造舞台
+    pedestalGridEl.innerHTML = '';
+    pedestalGridEl.classList.toggle('lit', buildCompleted);
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const expected = sc.grid[r][c];
+        const placed = placedGrid[r][c];
+        const key = `${r},${c}`;
+        const slot = document.createElement('div');
+        slot.dataset.r = r;
+        slot.dataset.c = c;
+
+        if (!expected) {
+          slot.className = 'build-slot';
+        } else if (placed) {
+          slot.className = 'build-slot filled';
+          slot.innerHTML = ICE_BLOCKS[placed].svg;
+        } else {
+          slot.className = `build-slot target ${hintSlotKey === key ? 'hint-glow' : ''}`;
+          slot.addEventListener('click', () => onBuildSlotClick(r, c));
+        }
+
+        pedestalGridEl.appendChild(slot);
+      }
+    }
+
+    // 下方冰块盘
+    iceTrayEl.innerHTML = '';
+    icePieces.forEach(piece => {
+      const card = document.createElement('div');
+      card.className = `ice-card ${piece.used ? 'used' : ''} ${selectedIceId === piece.id ? 'selected' : ''} ${!piece.used && hintIceId === piece.id ? 'hint-glow' : ''}`;
+      card.innerHTML = ICE_BLOCKS[piece.type].svg;
+      if (!piece.used) {
+        card.addEventListener('pointerdown', (e) => handleIcePointerDown(e, piece));
+      }
+      iceTrayEl.appendChild(card);
+    });
+  }
+
+  function onBuildSlotClick(r, c) {
+    ensureAudio();
+    if (buildCompleted || placedGrid[r][c] || !selectedIceId) return;
+    const piece = icePieces.find(p => p.id === selectedIceId);
+    if (!piece || piece.used) return;
+    tryPlaceIce(piece, r, c);
+  }
+
+  function tryPlaceIce(piece, r, c) {
+    const sc = SCULPTURES[sculptureIdx];
+    const expected = sc.grid[r][c];
+    if (buildCompleted || !expected || placedGrid[r][c] || piece.used) return;
+
+    if (piece.type === expected) {
+      piece.used = true;
+      placedGrid[r][c] = piece.type;
+      selectedIceId = null;
+      hintIceId = null;
+      hintSlotKey = null;
+
+      if (icePieces.every(p => p.used)) {
+        buildCompleted = true;
+        addStars(1);
+        SFX.win();
+        renderBuild();
+        startConfetti();
+        speakCN(`太棒了！${sc.name}发光啦！`);
+        winTitleEl.textContent = `${sc.name} 造好啦！`;
+        winDescEl.textContent = '七彩冰灯全部点亮啦，再来建下一座冰雕吧！';
+        pendingTimers.push(setTimeout(() => winModal.classList.add('open'), 900));
+      } else {
+        SFX.snap();
+        renderBuild();
+      }
+    } else {
+      selectedIceId = null;
+      SFX.wrong();
+      renderBuild();
+      const slotEl = pedestalGridEl.querySelector(`.build-slot[data-r="${r}"][data-c="${c}"]`);
+      if (slotEl) {
+        slotEl.classList.add('wrong');
+        setTimeout(() => slotEl.classList.remove('wrong'), 400);
+      }
+      const needName = ICE_BLOCKS[expected].name;
+      showToast(`再看看设计图，这个位置要放【${needName}】哦~`);
+      speakCN(`看看设计图，这里要放${needName}`);
+    }
+  }
+
+  function handleIcePointerDown(e, piece) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (buildCompleted || piece.used || dragState) return;
+
+    e.preventDefault();
+    ensureAudio();
+    removeAllGhosts();
+
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+
+    dragState = {
+      pointerId: e.pointerId,
+      piece,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      rect,
+      dragging: false,
+      ghost: null,
+      sourceEl: el
+    };
+
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    el.addEventListener('lostpointercapture', handleLostCapture);
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+  }
+
+  function findBuildDropSlot(cloneRect, pointerX, pointerY) {
+    const slots = Array.from(pedestalGridEl.querySelectorAll('.build-slot.target'));
+    const cx = cloneRect.left + cloneRect.width / 2;
+    const cy = cloneRect.top + cloneRect.height / 2;
+    let best = null;
+    let bestDist = Infinity;
+    const pad = 16;
+
+    for (const s of slots) {
+      const r = s.getBoundingClientRect();
+      const hitCenter = cx >= r.left - pad && cx <= r.right + pad && cy >= r.top - pad && cy <= r.bottom + pad;
+      const hitPointer = pointerX >= r.left - pad && pointerX <= r.right + pad && pointerY >= r.top - pad && pointerY <= r.bottom + pad;
+      if (hitCenter || hitPointer) {
+        const dist = Math.hypot(cx - (r.left + r.width / 2), cy - (r.top + r.height / 2));
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = s;
+        }
+      }
+    }
+    return best;
+  }
+
+  function handlePointerMove(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+
+    if (!dragState.dragging && Math.hypot(dx, dy) > 10) {
+      dragState.dragging = true;
+      selectedIceId = null;
+      SFX.pick();
+      speakCN(ICE_BLOCKS[dragState.piece.type].name);
+
+      removeAllGhosts();
+      const ghost = dragState.sourceEl.cloneNode(true);
+      ghost.classList.remove('selected', 'hint-glow');
+      ghost.classList.add('drag-ghost');
+      ghost.style.width = `${dragState.rect.width}px`;
+      ghost.style.height = `${dragState.rect.height}px`;
+      document.body.appendChild(ghost);
+      dragState.ghost = ghost;
+      dragState.sourceEl.style.opacity = '0.25';
+    }
+
+    if (dragState.dragging && dragState.ghost) {
+      e.preventDefault();
+      const x = e.clientX - dragState.offsetX;
+      const y = e.clientY - dragState.offsetY;
+      dragState.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.08)`;
+
+      clearDropHighlights();
+      const hovered = findBuildDropSlot(dragState.ghost.getBoundingClientRect(), e.clientX, e.clientY);
+      if (hovered) hovered.classList.add('drag-over');
+    }
+  }
+
+  function handlePointerUp(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const { piece, dragging, ghost, sourceEl } = dragState;
+    const ghostRect = ghost ? ghost.getBoundingClientRect() : null;
+
+    if (e.type === 'pointerup' && dragging && ghost && ghostRect) {
+      const slotEl = findBuildDropSlot(ghostRect, e.clientX, e.clientY);
+      if (slotEl) {
+        cleanupDrag();
+        tryPlaceIce(piece, Number(slotEl.dataset.r), Number(slotEl.dataset.c));
+        return;
+      }
+
+      const originRect = sourceEl.getBoundingClientRect();
+      const cloneRef = ghost;
+      const srcRef = sourceEl;
+      dragState.ghost = null;
+      cleanupDrag();
+      srcRef.style.opacity = '0.25';
+      document.body.appendChild(cloneRef);
+      cloneRef.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+      requestAnimationFrame(() => {
+        cloneRef.style.transform = `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(1)`;
+        cloneRef.style.opacity = '0.85';
+      });
+      setTimeout(() => {
+        cloneRef.remove();
+        srcRef.style.opacity = '';
+      }, 180);
+    } else if (e.type === 'pointerup') {
+      cleanupDrag();
+      selectedIceId = selectedIceId === piece.id ? null : piece.id;
+      if (selectedIceId) {
+        SFX.pick();
+        speakCN(ICE_BLOCKS[piece.type].name);
+      }
+      renderBuild();
+    } else {
+      cleanupDrag();
+    }
+  }
+
+  // ===== 模式2：企鹅滑冰迷宫 =====
+  function startSlideRound(idx = slideIdx) {
+    clearPendingTimers();
+    stopConfetti();
+    winModal.classList.remove('open');
+
+    slideIdx = (idx + SLIDE_LEVELS.length) % SLIDE_LEVELS.length;
+    const lv = SLIDE_LEVELS[slideIdx];
+
+    slideMoving = false;
+    slideWon = false;
+    hintDir = null;
+    penguin = { r: lv.start.r, c: lv.start.c };
+    slideGoal = { r: lv.goal.r, c: lv.goal.c };
+
+    slideGrid = Array.from({ length: 5 }, () => Array(5).fill(0));
+    lv.walls.forEach(([r, c]) => { slideGrid[r][c] = 1; });
+
+    const wallPool = ['⛄', '🧊', '🌲'];
+    wallIcons = slideGrid.map(row =>
+      row.map(v => (v === 1 ? wallPool[Math.floor(Math.random() * wallPool.length)] : ''))
+    );
+
+    renderSlideGrid();
+    fitLayouts();
+  }
+
+  function renderSlideGrid() {
+    iceGridEl.innerHTML = '';
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const cell = document.createElement('div');
+        const isWall = slideGrid[r][c] === 1;
+        const isGoal = r === slideGoal.r && c === slideGoal.c;
+        cell.className = 'ice-cell' + (isWall ? ' wall' : '') + (isGoal ? ' goal' : '');
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+
+        if (isWall) cell.textContent = wallIcons[r][c];
+        else if (isGoal) cell.textContent = '🏠';
+
+        if (!isWall) {
+          cell.addEventListener('click', () => onIceCellClick(r, c));
+        }
+        iceGridEl.appendChild(cell);
+      }
+    }
+
+    const pEl = document.createElement('div');
+    pEl.className = 'penguin-token';
+    pEl.id = 'penguinToken';
+    pEl.textContent = '🐧';
+    iceGridEl.appendChild(pEl);
+    positionPenguin(false);
+    updateDpadHint();
+  }
+
+  function positionPenguin(animate = true, steps = 1) {
+    const pEl = document.getElementById('penguinToken');
+    if (!pEl) return;
+    const cellEl = iceGridEl.querySelector(`.ice-cell[data-r="${penguin.r}"][data-c="${penguin.c}"]`);
+    if (!cellEl) return;
+
+    pEl.style.transition = animate
+      ? `left ${Math.min(0.36, 0.12 + steps * 0.06)}s ease-out, top ${Math.min(0.36, 0.12 + steps * 0.06)}s ease-out`
+      : 'none';
+    pEl.style.left = `${cellEl.offsetLeft + cellEl.offsetWidth / 2}px`;
+    pEl.style.top = `${cellEl.offsetTop + cellEl.offsetHeight / 2}px`;
+  }
+
+  function simulateSlide(r, c, dirKey) {
+    const [dr, dc] = DIRS[dirKey];
+    let cr = r;
+    let cc = c;
+    let steps = 0;
+    let hitGoal = false;
+
+    while (true) {
+      const nr = cr + dr;
+      const nc = cc + dc;
+      if (nr < 0 || nr >= 5 || nc < 0 || nc >= 5 || slideGrid[nr][nc] === 1) break;
+      cr = nr;
+      cc = nc;
+      steps++;
+      if (cr === slideGoal.r && cc === slideGoal.c) {
+        hitGoal = true;
+        break;
+      }
+    }
+    return { r: cr, c: cc, steps, hitGoal };
+  }
+
+  function slidePenguin(dirKey) {
+    ensureAudio();
+    if (mode !== 'slide' || slideMoving || slideWon) return;
+    hintDir = null;
+    updateDpadHint();
+
+    const res = simulateSlide(penguin.r, penguin.c, dirKey);
+    if (res.steps === 0) {
+      SFX.wrong();
+      const pEl = document.getElementById('penguinToken');
+      if (pEl) {
+        pEl.classList.remove('bump');
+        void pEl.offsetWidth;
+        pEl.classList.add('bump');
+      }
+      return;
+    }
+
+    slideMoving = true;
+    penguin = { r: res.r, c: res.c };
+    SFX.slide();
+    positionPenguin(true, res.steps);
+
+    const dur = Math.min(380, 140 + res.steps * 60);
+    pendingTimers.push(setTimeout(() => {
+      slideMoving = false;
+      if (res.hitGoal) {
+        slideWon = true;
+        addStars(1);
+        SFX.win();
+        startConfetti();
+        speakCN('太棒了！小企鹅滑到温暖的冰屋啦！');
+        winTitleEl.textContent = '小企鹅到家啦！';
+        winDescEl.textContent = '顺利穿越滑溜溜的冰面，真聪明！';
+        pendingTimers.push(setTimeout(() => winModal.classList.add('open'), 450));
+      }
+    }, dur));
+  }
+
+  function onIceCellClick(r, c) {
+    if (slideMoving || slideWon) return;
+    if (r === penguin.r && c !== penguin.c) {
+      slidePenguin(c > penguin.c ? 'R' : 'L');
+    } else if (c === penguin.c && r !== penguin.r) {
+      slidePenguin(r > penguin.r ? 'D' : 'U');
+    }
+  }
+
+  // BFS 动态计算最短下一步
+  function findNextBestMove() {
+    const queue = [{ r: penguin.r, c: penguin.c, firstDir: null }];
+    const visited = new Set([`${penguin.r},${penguin.c}`]);
+
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      for (const dirKey of ['U', 'D', 'L', 'R']) {
+        const next = simulateSlide(cur.r, cur.c, dirKey);
+        if (next.steps === 0) continue;
+        const firstDir = cur.firstDir || dirKey;
+        if (next.hitGoal) return firstDir;
+
+        const key = `${next.r},${next.c}`;
+        if (!visited.has(key)) {
+          visited.add(key);
+          queue.push({ r: next.r, c: next.c, firstDir });
+        }
+      }
+    }
+    return null;
+  }
+
+  function updateDpadHint() {
+    dpadEl.querySelectorAll('.dpad-btn').forEach(btn => {
+      btn.classList.toggle('hint-dir', btn.dataset.dir === hintDir);
+    });
+  }
+
+  dpadEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.dpad-btn');
+    if (!btn) return;
+    slidePenguin(btn.dataset.dir);
+  });
+
+  // 冰面滑动手势支持
+  let swipeStart = null;
+  iceGridEl.addEventListener('pointerdown', (e) => {
+    if (slideMoving || slideWon || swipeStart) return;
+    swipeStart = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+
+  iceGridEl.addEventListener('pointerup', (e) => {
+    if (!swipeStart || e.pointerId !== swipeStart.id) return;
+    const dx = e.clientX - swipeStart.x;
+    const dy = e.clientY - swipeStart.y;
+    swipeStart = null;
+    if (Math.hypot(dx, dy) > 22) {
+      if (Math.abs(dx) > Math.abs(dy)) slidePenguin(dx > 0 ? 'R' : 'L');
+      else slidePenguin(dy > 0 ? 'D' : 'U');
+    }
+  });
+
+  iceGridEl.addEventListener('pointercancel', () => { swipeStart = null; });
+
+  document.addEventListener('keydown', (e) => {
+    if (mode !== 'slide') return;
+    if (e.key === 'ArrowUp') { e.preventDefault(); slidePenguin('U'); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); slidePenguin('D'); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); slidePenguin('L'); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); slidePenguin('R'); }
+  });
+
+  // ===== 公共按钮事件 =====
+  modeBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    switchMode();
+  });
+
+  hintBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    if (mode === 'build') {
+      if (buildCompleted) return;
+      const sc = SCULPTURES[sculptureIdx];
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const expected = sc.grid[r][c];
+          if (expected && !placedGrid[r][c]) {
+            const matchPiece = icePieces.find(p => !p.used && p.type === expected);
+            if (matchPiece) {
+              hintIceId = matchPiece.id;
+              hintSlotKey = `${r},${c}`;
+              const name = ICE_BLOCKS[expected].name;
+              showToast(`小提示：把发光的【${name}】放到亮橙色格子里！`);
+              speakCN(`把${name}放到发光的格子里`);
+              renderBuild();
+              return;
+            }
+          }
+        }
+      }
+    } else {
+      if (slideMoving || slideWon) return;
+      const dir = findNextBestMove();
+      if (dir) {
+        hintDir = dir;
+        updateDpadHint();
+        const dirText = DIRS[dir][2];
+        showToast(`小提示：试试点击绿色闪烁的【${dirText}】箭头！`);
+        speakCN(`试试${dirText}滑`);
+      } else {
+        showToast('企鹅滑进死角啦，点顶部「重玩」重新出发吧！');
+        speakCN('点一下重玩，重新出发吧');
+      }
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    if (mode === 'build') startBuildRound(sculptureIdx);
+    else startSlideRound(slideIdx);
+  });
+
+  nextLevelBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    if (mode === 'build') startBuildRound(sculptureIdx + 1);
+    else startSlideRound(slideIdx + 1);
+  });
+
+  guideTip.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    speakCN(guideTip.textContent);
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊 声音' : '🔇 静音';
+    soundBtn.classList.toggle('on', soundEnabled);
+    if (!soundEnabled && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    } else if (soundEnabled) {
+      SFX.pick();
+    }
+  });
+
+  fullBtn.addEventListener('click', () => {
+    SFX.pick();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    fullBtn.textContent = document.fullscreenElement ? '⛶ 退出' : '⛶ 全屏';
+  });
+
+  // 飘雪彩带动画
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const ctx = confettiCanvas.getContext('2d');
+  let particles = [];
+  let confettiAnimId = null;
+
+  function resizeCanvas() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function startConfetti() {
+    const colors = ['#74B9FF', '#FFFFFF', '#FFD43B', '#54A0FF', '#A29BFE', '#2ECC71'];
+    particles = Array.from({ length: 110 }, () => ({
+      x: Math.random() * confettiCanvas.width,
+      y: Math.random() * -confettiCanvas.height,
+      w: 8 + Math.random() * 7,
+      h: 6 + Math.random() * 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vy: 2.0 + Math.random() * 3.5,
+      vx: (Math.random() - 0.5) * 2.5,
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.18
+    }));
+    loopConfetti();
+  }
+
+  function loopConfetti() {
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vRot;
+      if (p.y > confettiCanvas.height + 20) {
+        p.y = -20;
+        p.x = Math.random() * confettiCanvas.width;
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    confettiAnimId = requestAnimationFrame(loopConfetti);
+  }
+
+  function stopConfetti() {
+    if (confettiAnimId) {
+      cancelAnimationFrame(confettiAnimId);
+      confettiAnimId = null;
+    }
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  }
+
+  startBuildRound(0);
+})();
+</script>
+<script src="../../common/common.js"></script>
+</body>
+</html>

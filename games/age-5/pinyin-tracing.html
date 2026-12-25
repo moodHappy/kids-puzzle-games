@@ -6,6 +6,7 @@
 <title>魔法拼音描红</title>
 <meta name="game-icon" content="🔤" />
 <meta name="game-desc" content="中文四线三格拼音描红" />
+<meta name="game-date" content="2026-12-25T16:52:00+08:00" />
 <style>
   :root {
     --pad-h: 320px;
@@ -167,7 +168,6 @@
     color: #5A4E3C;
   }
 
-  /* 主体 */
   main {
     flex: 1;
     min-height: 0;
@@ -224,10 +224,6 @@
     padding: 2px;
   }
 
-  .letter-grid.many {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   button.letter-btn {
     border: 3px solid #E6DEC8;
     background: #FFFFFF;
@@ -270,7 +266,6 @@
     pointer-events: none;
   }
 
-  /* 右侧描红画板区 */
   .pad-panel {
     display: flex;
     flex-direction: column;
@@ -416,10 +411,10 @@
     .controls { margin-left: 0; }
     button.btn { padding: 6px 9px; font-size: 0.78rem; }
     main { grid-template-columns: 1fr; padding: 8px; gap: 8px; }
-    .letter-grid { grid-template-columns: repeat(6, 1fr); gap: 5px; }
-    .letter-grid.many { grid-template-columns: repeat(8, 1fr); }
-    button.letter-btn { height: 40px; }
-    button.letter-btn svg { height: 28px; }
+    .letter-grid,
+    .letter-grid.many { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    button.letter-btn { height: 42px; }
+    button.letter-btn svg { height: 29px; }
   }
 </style>
 </head>
@@ -482,13 +477,10 @@
 (() => {
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  // 四线三格逻辑坐标系：360 x 300
-  // 上线 y=40，中上线 y=110，中下基准线 y=200，下线 y=270
   const LOGICAL_W = 360;
   const LOGICAL_H = 300;
   const LINE_Y = [40, 110, 200, 270];
 
-  // 严格按中国小学统编版汉语拼音手写体规范编写笔顺与造型（如单层 a、单层 g、弯钩 t、长斜 y）
   const PINYIN_DATA = {
     vowels: [
       {
@@ -857,12 +849,14 @@
   const nextBtn = document.getElementById('nextBtn');
 
   let stars = 0;
-  let currentGroup = 'vowels'; // 'vowels' | 'initials'
+  let currentGroup = 'vowels';
   let currentIdx = 0;
   let completedMap = { vowels: new Set(), initials: new Set() };
   let fineMode = false;
   let activeStrokeIdx = 0;
   let passedCpIdx = 0;
+  let strokeStarted = false;
+  let waitingForLift = false;
   let letterCompleted = false;
 
   let demoState = null;
@@ -903,6 +897,8 @@
     currentIdx = (idx + list.length) % list.length;
     activeStrokeIdx = 0;
     passedCpIdx = 0;
+    strokeStarted = false;
+    waitingForLift = false;
     letterCompleted = false;
     sparkParticles = [];
 
@@ -945,22 +941,18 @@
     });
   }
 
-  // ===== 四线三格绘制 + 60fps 发光魔法描红 =====
   function drawFourLinesGrid(ctx) {
     LINE_Y.forEach((y, idx) => {
       ctx.save();
       ctx.beginPath();
       if (idx === 2) {
-        // 中格底线（基准线）：温暖珊瑚红实线
         ctx.strokeStyle = 'rgba(255, 135, 135, 0.55)';
         ctx.lineWidth = 2.4;
       } else if (idx === 1) {
-        // 中格顶线：清晰淡蓝虚线
         ctx.strokeStyle = 'rgba(148, 197, 255, 0.42)';
         ctx.lineWidth = 1.8;
         ctx.setLineDash([8, 6]);
       } else {
-        // 最上与最下线：柔和虚线
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
         ctx.lineWidth = 1.5;
         ctx.setLineDash([6, 8]);
@@ -1040,8 +1032,8 @@
       let drawEndIdx = -1;
       if (letterCompleted || sIdx < activeStrokeIdx) {
         drawEndIdx = pts.length - 1;
-      } else if (sIdx === activeStrokeIdx && passedCpIdx > 0) {
-        drawEndIdx = sObj.checkpoints[passedCpIdx];
+      } else if (sIdx === activeStrokeIdx && strokeStarted) {
+        drawEndIdx = passedCpIdx > 0 ? sObj.checkpoints[passedCpIdx] : 1;
       }
 
       if (drawEndIdx > 0) {
@@ -1070,10 +1062,12 @@
       }
     });
 
-    // 3. 当前引导发光小星星
+    // 3. 当前引导发光小星星（未起笔时准确停在起点 0，起笔后引导下一步）
     if (!letterCompleted && !demoState) {
       const curStroke = meta.sampledStrokes[activeStrokeIdx];
-      const targetCp = Math.min(curStroke.checkpoints.length - 1, passedCpIdx + 1);
+      const targetCp = !strokeStarted
+        ? 0
+        : Math.min(curStroke.checkpoints.length - 1, passedCpIdx + 1);
       const targetPtIdx = curStroke.checkpoints[targetCp];
       const pt = curStroke.points[targetPtIdx];
 
@@ -1083,17 +1077,18 @@
         drawStarShape(tCtx, fp.x, fp.y, 4.5, 2.0, `rgba(253, 224, 71, ${alpha})`, false);
       }
 
-      const pulse = 1 + 0.18 * Math.sin(tSec * 6);
+      const pulse = waitingForLift ? 1 : (1 + 0.18 * Math.sin(tSec * 6));
       tCtx.save();
+      tCtx.globalAlpha = waitingForLift ? 0.55 : 1;
       tCtx.beginPath();
       tCtx.arc(pt.x, pt.y, 18 * pulse, 0, Math.PI * 2);
       tCtx.fillStyle = 'rgba(250, 204, 21, 0.22)';
       tCtx.fill();
       tCtx.restore();
 
-      drawStarShape(tCtx, pt.x, pt.y, 13 * pulse, 5.5 * pulse, '#fde047', true);
+      drawStarShape(tCtx, pt.x, pt.y, 13 * pulse, 5.5 * pulse, waitingForLift ? '#FFF3B0' : '#FDE047', true);
 
-      if (meta.strokes.length > 1 && passedCpIdx === 0) {
+      if (meta.strokes.length > 1 && !strokeStarted) {
         tCtx.save();
         tCtx.fillStyle = '#713f12';
         tCtx.font = 'bold 11px sans-serif';
@@ -1175,7 +1170,7 @@
   }
 
   function checkTracingAt(lx, ly) {
-    if (letterCompleted || demoState) return;
+    if (letterCompleted || demoState || waitingForLift) return;
 
     const meta = getList()[currentIdx];
     const strokeObj = meta.sampledStrokes[activeStrokeIdx];
@@ -1183,17 +1178,23 @@
     const pts = strokeObj.points;
     const tol = fineMode ? 28 : 42;
 
-    let advanced = false;
-    if (strokeObj.isDot) {
-      // 小圆点只需轻点或轻划过即完成
-      const endPt = pts[cps[cps.length - 1]];
-      if (Math.hypot(lx - endPt.x, ly - endPt.y) <= tol) {
-        passedCpIdx = cps.length - 1;
-        advanced = true;
-        spawnSparks(endPt.x, endPt.y, 6);
-        SFX.step(activeStrokeIdx + 2);
+    // 必须先从当前笔画的起点落笔（防止不抬手或直接点尾部跳过）
+    if (!strokeStarted) {
+      const startPt = pts[cps[0]];
+      if (Math.hypot(lx - startPt.x, ly - startPt.y) <= tol * 1.25) {
+        strokeStarted = true;
+        spawnSparks(startPt.x, startPt.y, 5);
+        SFX.step(0);
+        if (strokeObj.isDot) {
+          passedCpIdx = cps.length - 1;
+        }
+      } else {
+        return;
       }
-    } else {
+    }
+
+    let advanced = false;
+    if (!strokeObj.isDot) {
       for (let step = 1; step <= 2; step++) {
         const candidateCp = passedCpIdx + step;
         if (candidateCp >= cps.length) break;
@@ -1219,8 +1220,10 @@
       if (activeStrokeIdx + 1 < meta.sampledStrokes.length) {
         activeStrokeIdx++;
         passedCpIdx = 0;
+        strokeStarted = false;
+        waitingForLift = true; // 关键：强迫抬起小手，松手后才能写下一笔
         SFX.strokeDone();
-        guideTextEl.textContent = `👏 第 ${activeStrokeIdx} 笔好啦！继续写第 ${activeStrokeIdx + 1} 笔吧！`;
+        guideTextEl.textContent = `👏 第 ${activeStrokeIdx} 笔好啦！请抬起小手再写第 ${activeStrokeIdx + 1} 笔`;
       } else {
         letterCompleted = true;
         completedMap[currentGroup].add(currentIdx);
@@ -1237,6 +1240,7 @@
   }
 
   function releasePointer() {
+    waitingForLift = false;
     if (activePointerId !== null) {
       try {
         if (traceCanvas.hasPointerCapture(activePointerId)) {
@@ -1254,6 +1258,7 @@
     ensureAudio();
     if (demoState) stopDemo();
 
+    waitingForLift = false;
     activePointerId = e.pointerId;
     try { traceCanvas.setPointerCapture(e.pointerId); } catch (_) {}
 
@@ -1264,6 +1269,7 @@
   traceCanvas.addEventListener('pointermove', (e) => {
     if (activePointerId === null || e.pointerId !== activePointerId) return;
     e.preventDefault();
+    if (waitingForLift) return;
     const pos = getLogicalPos(e);
     checkTracingAt(pos.x, pos.y);
   });

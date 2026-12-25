@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>冬至团圆乐</title>
+  <meta name="game-icon" content="🥟" />
+  <meta name="game-desc" content="冬至包饺子与煮汤圆" />
+  <meta name="game-date" content="2026-12-25T20:25:00+08:00" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      padding: 12px;
+      min-height: 100vh;
+      background: #F5F0E1;
+      color: #5A4E3C;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 490;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 960px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.92);
+      border: 4px solid #E6DEC8;
+      border-radius: 28px;
+      box-shadow: 0 14px 36px rgba(90, 78, 60, 0.14);
+      overflow: hidden;
+    }
+
+    /* 顶部栏：左侧预留给 common.js 插入 🏠 返回按钮 */
+    header.top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #FFFFFF;
+      border-bottom: 2px solid #EDE6D4;
+      flex-shrink: 0;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-area h1 {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: #5A4E3C;
+      white-space: nowrap;
+    }
+
+    .star-badge {
+      background: #FFFBEB;
+      border: 2px solid #FBBF24;
+      color: #E58E26;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-left: auto;
+    }
+
+    button.btn {
+      border: none;
+      border-radius: 14px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #E6DEC8;
+      color: #5A4E3C;
+      box-shadow: 0 3px 0 #CFC3A6;
+      transition: transform 0.1s, box-shadow 0.1s;
+      font-family: inherit;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    button.btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #CFC3A6;
+    }
+
+    .btn-primary {
+      background: #FF9F43 !important;
+      color: #FFF !important;
+      box-shadow: 0 3px 0 #D97D25 !important;
+    }
+    .btn-primary:active {
+      box-shadow: 0 1px 0 #D97D25 !important;
+    }
+
+    .btn-sound.on {
+      background: #2ECC71;
+      color: #FFF;
+      box-shadow: 0 3px 0 #23A359;
+    }
+
+    /* 主游戏舞台 */
+    .game-body {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* 菜单/订单横幅 */
+    .order-banner {
+      align-self: center;
+      width: 100%;
+      max-width: 660px;
+      background: #FFF3E0;
+      border: 2.5px solid #FFE0B2;
+      border-radius: 22px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: clamp(15px, 3.8vw, 20px);
+      font-weight: 800;
+      color: #8A5A1E;
+      cursor: pointer;
+      touch-action: manipulation;
+      flex-shrink: 0;
+    }
+
+    .order-item-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #FFFFFF;
+      border: 2px solid #FDE68A;
+      border-radius: 999px;
+      padding: 3px 12px;
+      color: #5A4E3C;
+    }
+
+    .order-ball-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid rgba(90, 78, 60, 0.2);
+      display: inline-block;
+    }
+
+    /* ===== 模式1：煮彩色汤圆 ===== */
+    .tangyuan-mode {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .bowl-stage {
+      flex: 1;
+      min-height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      touch-action: none;
+    }
+
+    .soup-bowl {
+      width: min(76vw, 360px);
+      height: clamp(146px, 27vh, 210px);
+      background: radial-gradient(ellipse at 50% 42%, #FFFDF5 0%, #FFEFCB 72%, #F6D89B 100%);
+      border: 6px solid #D97D25;
+      border-radius: 50% / 38%;
+      box-shadow: 0 12px 26px rgba(90, 78, 60, 0.16), inset 0 8px 18px rgba(217, 125, 37, 0.15);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      align-content: center;
+      gap: 10px;
+      padding: 18px 26px;
+      position: relative;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+    }
+
+    .soup-bowl.drag-over {
+      transform: scale(1.05);
+      border-color: #FF9F43;
+      box-shadow: 0 0 24px rgba(255, 159, 67, 0.45);
+    }
+
+    .soup-bowl.wrong {
+      border-color: #FF6B6B;
+      animation: shake 0.38s;
+    }
+
+    .soup-bowl.done {
+      border-color: #2ECC71;
+      box-shadow: 0 0 26px rgba(46, 204, 113, 0.45);
+    }
+
+    .bowl-steam {
+      position: absolute;
+      top: -24px;
+      font-size: 26px;
+      opacity: 0.7;
+      pointer-events: none;
+      animation: floatSteam 2.2s ease-in-out infinite;
+    }
+
+    .bowl-placeholder {
+      font-size: 16px;
+      font-weight: 800;
+      color: #B39366;
+      pointer-events: none;
+    }
+
+    .in-bowl-ball {
+      width: clamp(38px, 9.5vw, 54px);
+      height: clamp(38px, 9.5vw, 54px);
+      border-radius: 50%;
+      border: 2.5px solid rgba(90, 78, 60, 0.18);
+      box-shadow: 0 4px 8px rgba(90, 78, 60, 0.16);
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+    }
+
+    /* ===== 模式2：冬至包饺子 ===== */
+    .dumpling-mode {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .chopping-board {
+      flex: 1;
+      min-height: 155px;
+      background: linear-gradient(180deg, #F5E6CC 0%, #EAD4AF 100%);
+      border: 4px solid #D5B88B;
+      border-radius: 26px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: inset 0 4px 12px rgba(90, 78, 60, 0.1);
+      touch-action: none;
+    }
+
+    .wrapper-slot {
+      width: clamp(78px, 20vw, 126px);
+      height: clamp(78px, 20vw, 126px);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.16s;
+    }
+
+    .wrapper-slot * {
+      pointer-events: none;
+    }
+
+    .wrapper-circle {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 35%, #FFFFFF 0%, #FFF7E6 75%, #EADAC0 100%);
+      border: 3px dashed #D5C2A3;
+      box-shadow: 0 6px 14px rgba(90, 78, 60, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(30px, 8vw, 48px);
+      transition: transform 0.16s, border-color 0.16s, background 0.16s;
+    }
+
+    .wrapper-slot.drag-over .wrapper-circle {
+      transform: scale(1.09);
+      border-color: #FF9F43;
+      border-style: solid;
+      background: #FFF9EE;
+    }
+
+    .wrapper-slot.hint-glow .wrapper-circle {
+      border-color: #FF9F43;
+      border-style: solid;
+      box-shadow: 0 0 18px rgba(255, 159, 67, 0.78);
+    }
+
+    .wrapper-slot.wrong .wrapper-circle {
+      border-color: #FF6B6B;
+      border-style: solid;
+      background: #FFECEC;
+      animation: shake 0.38s;
+    }
+
+    .wrapper-slot.filled .wrapper-circle {
+      border-style: solid;
+      border-color: #FF9F43;
+      animation: pulsePinch 0.85s infinite ease-in-out;
+    }
+
+    .pinch-badge {
+      position: absolute;
+      bottom: -6px;
+      background: #FF9F43;
+      color: #FFF;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+    }
+
+    .folded-dumpling {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: popIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .folded-dumpling svg {
+      width: 96%;
+      height: 96%;
+      filter: drop-shadow(0 6px 8px rgba(90, 78, 60, 0.18));
+    }
+
+    /* 底部材料托盘 */
+    .tray-panel {
+      background: #FAF6EB;
+      border: 3px dashed #DFD3B8;
+      border-radius: 22px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: clamp(8px, 2.6vw, 16px);
+      flex-shrink: 0;
+      touch-action: none;
+    }
+
+    .ing-card {
+      width: clamp(64px, 17vw, 96px);
+      height: clamp(68px, 17vw, 96px);
+      background: #FFFFFF;
+      border: 3px solid #E6DEC8;
+      border-radius: 20px;
+      box-shadow: 0 5px 0 #DFD3B8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.14s, border-color 0.14s;
+    }
+
+    .ing-card:active {
+      cursor: grabbing;
+    }
+
+    .ing-card * {
+      pointer-events: none;
+    }
+
+    .ing-ball {
+      width: clamp(32px, 8vw, 44px);
+      height: clamp(32px, 8vw, 44px);
+      border-radius: 50%;
+      border: 2.5px solid rgba(90, 78, 60, 0.18);
+      box-shadow: 0 4px 8px rgba(90, 78, 60, 0.14);
+    }
+
+    .ing-emoji {
+      font-size: clamp(28px, 7.5vw, 42px);
+      line-height: 1;
+    }
+
+    .ing-name {
+      font-size: clamp(11px, 2.8vw, 13px);
+      font-weight: 800;
+      color: #5A4E3C;
+    }
+
+    .ing-card.selected {
+      transform: scale(1.08);
+      border-color: #FF9F43;
+      background: #FFF9EE;
+      box-shadow: 0 0 0 4px rgba(255, 159, 67, 0.35);
+    }
+
+    .ing-card.hint-glow {
+      border-color: #FF9F43;
+      box-shadow: 0 0 16px rgba(255, 159, 67, 0.78);
+    }
+
+    .drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      margin: 0;
+      z-index: 1000;
+      pointer-events: none;
+      transition: none !important;
+      border-color: #FF9F43 !important;
+      box-shadow: 0 18px 34px rgba(90, 78, 60, 0.28) !important;
+    }
+
+    .feedback-toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #FFFFFF;
+      border: 3px solid #FF9F43;
+      color: #5A4E3C;
+      padding: 9px 22px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      box-shadow: 0 8px 20px rgba(90, 78, 60, 0.22);
+      z-index: 200;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .feedback-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .win-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(90, 78, 60, 0.42);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+      padding: 20px;
+    }
+
+    .win-modal.open {
+      display: flex;
+    }
+
+    .win-card {
+      background: #FFFFFF;
+      border: 5px solid #FF9F43;
+      border-radius: 32px;
+      padding: 24px;
+      max-width: 390px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(90, 78, 60, 0.28);
+      animation: popIn 0.4s ease;
+    }
+
+    .win-stars { font-size: 3rem; margin-bottom: 6px; }
+    .win-card h2 { margin: 0 0 8px; color: #5A4E3C; font-size: 1.45rem; }
+    .win-card p { margin: 0 0 18px; color: #8C7B65; font-size: 0.98rem; font-weight: 600; }
+
+    .win-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .win-actions .btn {
+      font-size: 1rem;
+      padding: 11px 22px;
+      border-radius: 16px;
+    }
+
+    @keyframes floatSteam {
+      0%, 100% { transform: translateY(0); opacity: 0.55; }
+      50% { transform: translateY(-8px); opacity: 0.85; }
+    }
+
+    @keyframes pulsePinch {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.65); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 740px) {
+      body { padding: 8px; }
+      header.top-bar { padding: 8px 10px; }
+      .controls { margin-left: 0; }
+      button.btn { padding: 6px 9px; font-size: 0.78rem; }
+      .game-body { padding: 8px 10px 10px; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app-shell" id="appShell">
+  <header class="top-bar">
+    <div class="title-area">
+      <h1>🥟 冬至团圆乐</h1>
+      <span class="star-badge">⭐ <span id="starCount">0</span></span>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary" id="modeBtn">🥣 煮汤圆</button>
+      <button class="btn" id="hintBtn">💡 提示</button>
+      <button class="btn" id="resetBtn">🔄 换一单</button>
+      <button class="btn btn-sound on" id="soundBtn">🔊 声音</button>
+      <button class="btn" id="fullBtn">⛶ 全屏</button>
+    </div>
+  </header>
+
+  <div class="game-body">
+    <div class="order-banner" id="orderBanner"></div>
+
+    <!-- 模式1：煮彩色汤圆 -->
+    <div class="tangyuan-mode" id="tangyuanMode">
+      <div class="bowl-stage">
+        <div class="soup-bowl" id="soupBowl">
+          <span class="bowl-steam">♨️</span>
+        </div>
+      </div>
+      <div class="tray-panel" id="tangyuanTray"></div>
+    </div>
+
+    <!-- 模式2：冬至包饺子 -->
+    <div class="dumpling-mode hidden" id="dumplingMode">
+      <div class="chopping-board" id="choppingBoard"></div>
+      <div class="tray-panel" id="fillingTray"></div>
+    </div>
+  </div>
+</div>
+
+<div class="feedback-toast" id="toast"></div>
+
+<div class="win-modal" id="winModal">
+  <div class="win-card">
+    <div class="win-stars">🥟🥣🎉</div>
+    <h2 id="winTitle">热腾腾的汤圆煮好啦！</h2>
+    <p id="winDesc">冬至团团圆圆，祝宝宝冬天暖呼呼的！</p>
+    <div class="win-actions">
+      <button class="btn btn-primary" id="nextRoundBtn">➡️ 下一单</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const TANGYUAN_TYPES = [
+    {
+      id: 'white',
+      name: '白芝麻',
+      bg: 'radial-gradient(circle at 35% 30%, #FFFFFF 0%, #F4EFE6 65%, #DFD3BC 100%)'
+    },
+    {
+      id: 'pink',
+      name: '草莓粉',
+      bg: 'radial-gradient(circle at 35% 30%, #FFE4EA 0%, #FF9AA2 65%, #E06C75 100%)'
+    },
+    {
+      id: 'yellow',
+      name: '南瓜黄',
+      bg: 'radial-gradient(circle at 35% 30%, #FFF7CC 0%, #FFD166 65%, #E6A100 100%)'
+    },
+    {
+      id: 'green',
+      name: '抹茶绿',
+      bg: 'radial-gradient(circle at 35% 30%, #E0FBE2 0%, #7BED9F 65%, #2ECC71 100%)'
+    }
+  ];
+
+  const FILLING_TYPES = [
+    { id: 'carrot', emoji: '🥕', name: '胡萝卜馅' },
+    { id: 'veg',    emoji: '🥬', name: '白菜馅' },
+    { id: 'corn',   emoji: '🌽', name: '玉米馅' },
+    { id: 'shrimp', emoji: '🦐', name: '鲜虾馅' }
+  ];
+
+  function createDumplingSVG() {
+    return `<svg viewBox="0 0 120 90">
+      <path d="M12,56 Q60,8 108,56 Q104,80 60,80 Q16,80 12,56 Z"
+        fill="#FFF7E2" stroke="#D9B98B" stroke-width="4" stroke-linejoin="round"/>
+      <!-- 饺子褶皱 -->
+      <path d="M26,42 Q32,28 40,36" fill="none" stroke="#E0C398" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M44,31 Q52,18 60,29" fill="none" stroke="#E0C398" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M62,29 Q70,18 78,31" fill="none" stroke="#E0C398" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M80,36 Q88,28 94,42" fill="none" stroke="#E0C398" stroke-width="3.5" stroke-linecap="round"/>
+      <!-- 可爱笑脸 -->
+      <circle cx="48" cy="56" r="3" fill="#5A4E3C"/>
+      <circle cx="72" cy="56" r="3" fill="#5A4E3C"/>
+      <path d="M55,63 Q60,68 65,63" fill="none" stroke="#5A4E3C" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.14) {
+    if (!soundEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+  }
+
+  const SFX = {
+    pick()  { playTone(560, 0.07, 'sine', 0, 0.12); },
+    plop()  { playTone(440, 0.08, 'sine', 0, 0.14); playTone(660, 0.12, 'triangle', 0.05, 0.15); },
+    pinch() { playTone(587, 0.08, 'triangle', 0, 0.14); playTone(880, 0.14, 'triangle', 0.06, 0.16); },
+    wrong() { playTone(240, 0.12, 'triangle', 0, 0.12); playTone(190, 0.16, 'triangle', 0.1, 0.1); },
+    win()   {
+      [523, 587, 659, 784, 880, 1046].forEach((n, i) => playTone(n, 0.22, 'triangle', i * 0.08, 0.18));
+    }
+  };
+
+  let cachedZhVoice = null;
+  function findChineseVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return null;
+    const cnVoice = voices.find(v =>
+      /zh[-_]?cn/i.test(v.lang) ||
+      /普通话|中国大陆|huihui|yaoyao|kangkang|xiaoxiao|yunxi|ting-ting|google\s*普通话/i.test(v.name)
+    );
+    if (cnVoice) return cnVoice;
+    return voices.find(v =>
+      /^zh/i.test(v.lang) ||
+      /cmn/i.test(v.lang) ||
+      /chinese|中文|国语|國語/i.test(v.name)
+    ) || null;
+  }
+
+  if ('speechSynthesis' in window) {
+    cachedZhVoice = findChineseVoice();
+    window.speechSynthesis.onvoiceschanged = () => {
+      cachedZhVoice = findChineseVoice();
+    };
+  }
+
+  function speakCN(chineseText) {
+    if (!soundEnabled || !('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!cachedZhVoice && voices.length > 0) cachedZhVoice = findChineseVoice();
+    if (voices.length > 0 && !cachedZhVoice) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(chineseText);
+      if (cachedZhVoice) {
+        u.voice = cachedZhVoice;
+        u.lang = cachedZhVoice.lang || 'zh-CN';
+      } else {
+        u.lang = 'zh-CN';
+      }
+      u.rate = 0.96;
+      u.pitch = 1.15;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  const starCountEl = document.getElementById('starCount');
+  const modeBtn = document.getElementById('modeBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const fullBtn = document.getElementById('fullBtn');
+  const orderBanner = document.getElementById('orderBanner');
+
+  const tangyuanModeEl = document.getElementById('tangyuanMode');
+  const soupBowlEl = document.getElementById('soupBowl');
+  const tangyuanTrayEl = document.getElementById('tangyuanTray');
+
+  const dumplingModeEl = document.getElementById('dumplingMode');
+  const choppingBoardEl = document.getElementById('choppingBoard');
+  const fillingTrayEl = document.getElementById('fillingTray');
+
+  const toastEl = document.getElementById('toast');
+  const winModal = document.getElementById('winModal');
+  const winTitleEl = document.getElementById('winTitle');
+  const winDescEl = document.getElementById('winDesc');
+  const nextRoundBtn = document.getElementById('nextRoundBtn');
+
+  let stars = 0;
+  let mode = 'tangyuan'; // 'tangyuan' | 'dumpling'
+  let toastTimer = null;
+  let pendingTimers = [];
+  let dragState = null;
+
+  // 汤圆模式状态
+  let tangyuanOrder = {}; // { colorId: needCount }
+  let bowlBalls = [];     // [colorObj...]
+  let selectedTangyuanId = null;
+  let hintTangyuanId = null;
+  let tangyuanLocked = false;
+
+  // 饺子模式状态
+  let targetFilling = null;
+  let wrappers = []; // [{ id, state: 'empty'|'filled'|'folded' }]
+  let selectedFillingId = null;
+  let hintFillingId = null;
+  let hintWrapperIdx = null;
+  let dumplingLocked = false;
+
+  const CN_NUM = ['', '一', '两', '三', '四', '五'];
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function addStars(n = 1) {
+    stars += n;
+    starCountEl.textContent = stars;
+    if (window.KidsCommon) {
+      window.KidsCommon.addStars(n);
+    }
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+  }
+
+  function clearPendingTimers() {
+    pendingTimers.forEach(t => clearTimeout(t));
+    pendingTimers = [];
+  }
+
+  function removeAllGhosts() {
+    document.querySelectorAll('.drag-ghost').forEach(g => g.remove());
+    document.querySelectorAll('.ing-card').forEach(el => {
+      el.style.opacity = '';
+    });
+  }
+
+  function clearDropHighlights() {
+    soupBowlEl.classList.remove('drag-over');
+    choppingBoardEl.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  }
+
+  function cleanupDrag() {
+    window.removeEventListener('pointermove', handlePointerMove);
+    window.removeEventListener('pointerup', handlePointerUp);
+    window.removeEventListener('pointercancel', handlePointerUp);
+    if (dragState && dragState.sourceEl) {
+      try {
+        if (dragState.sourceEl.hasPointerCapture(dragState.pointerId)) {
+          dragState.sourceEl.releasePointerCapture(dragState.pointerId);
+        }
+      } catch (_) {}
+      dragState.sourceEl.removeEventListener('lostpointercapture', handleLostCapture);
+    }
+    dragState = null;
+    clearDropHighlights();
+    removeAllGhosts();
+  }
+
+  function handleLostCapture(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    cleanupDrag();
+  }
+
+  window.addEventListener('blur', cleanupDrag);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cleanupDrag();
+  });
+
+  function switchMode() {
+    clearPendingTimers();
+    cleanupDrag();
+    stopConfetti();
+    winModal.classList.remove('open');
+
+    mode = mode === 'tangyuan' ? 'dumpling' : 'tangyuan';
+    modeBtn.textContent = mode === 'tangyuan' ? '🥣 煮汤圆' : '🥟 包饺子';
+    tangyuanModeEl.classList.toggle('hidden', mode !== 'tangyuan');
+    dumplingModeEl.classList.toggle('hidden', mode !== 'dumpling');
+
+    if (mode === 'tangyuan') startTangyuanRound();
+    else startDumplingRound();
+  }
+
+  // ===== 模式1：煮彩色汤圆 =====
+  function startTangyuanRound() {
+    clearPendingTimers();
+    cleanupDrag();
+    stopConfetti();
+    winModal.classList.remove('open');
+
+    tangyuanLocked = false;
+    selectedTangyuanId = null;
+    hintTangyuanId = null;
+    bowlBalls = [];
+    tangyuanOrder = {};
+
+    const chosen = shuffle(TANGYUAN_TYPES).slice(0, 2);
+    chosen.forEach(c => {
+      tangyuanOrder[c.id] = 1 + Math.floor(Math.random() * 3); // 每种 1~3 颗
+    });
+
+    renderTangyuan();
+    speakTangyuanOrder();
+  }
+
+  function speakTangyuanOrder() {
+    const parts = Object.entries(tangyuanOrder).map(([id, cnt]) => {
+      const t = TANGYUAN_TYPES.find(x => x.id === id);
+      return `${CN_NUM[cnt]}颗${t.name}汤圆`;
+    });
+    speakCN(`请煮${parts.join('，和')}`);
+  }
+
+  function renderTangyuan() {
+    removeAllGhosts();
+
+    const pills = Object.entries(tangyuanOrder).map(([id, need]) => {
+      const t = TANGYUAN_TYPES.find(x => x.id === id);
+      const have = bowlBalls.filter(b => b.id === id).length;
+      return `
+        <span class="order-item-pill">
+          <span class="order-ball-dot" style="background:${t.bg};"></span>
+          <span>${t.name} ${have}/${need}</span>
+        </span>
+      `;
+    }).join('');
+    orderBanner.innerHTML = `<span>🔊 请放进碗里：</span>${pills}`;
+
+    // 渲染汤圆碗
+    soupBowlEl.classList.toggle('done', tangyuanLocked);
+    soupBowlEl.innerHTML = '<span class="bowl-steam">♨️</span>';
+    if (bowlBalls.length === 0) {
+      soupBowlEl.innerHTML += '<span class="bowl-placeholder">把彩色汤圆拖进碗里</span>';
+    } else {
+      bowlBalls.forEach(b => {
+        const ball = document.createElement('div');
+        ball.className = 'in-bowl-ball';
+        ball.style.background = b.bg;
+        soupBowlEl.appendChild(ball);
+      });
+    }
+
+    // 渲染 4 种汤圆盘
+    tangyuanTrayEl.innerHTML = '';
+    TANGYUAN_TYPES.forEach(t => {
+      const card = document.createElement('div');
+      card.className = `ing-card ${selectedTangyuanId === t.id ? 'selected' : ''} ${hintTangyuanId === t.id ? 'hint-glow' : ''}`;
+      card.innerHTML = `<div class="ing-ball" style="background:${t.bg};"></div><span class="ing-name">${t.name}</span>`;
+      card.addEventListener('pointerdown', (e) => onTrayPointerDown(e, card, t.id, 'tangyuan'));
+      tangyuanTrayEl.appendChild(card);
+    });
+  }
+
+  function tryAddTangyuan(typeId) {
+    if (tangyuanLocked) return;
+    const t = TANGYUAN_TYPES.find(x => x.id === typeId);
+    if (!t) return;
+
+    const need = tangyuanOrder[typeId] || 0;
+    const have = bowlBalls.filter(b => b.id === typeId).length;
+
+    if (need === 0) {
+      SFX.wrong();
+      soupBowlEl.classList.add('wrong');
+      setTimeout(() => soupBowlEl.classList.remove('wrong'), 400);
+      showToast(`订单里不需要【${t.name}】汤圆哦~`);
+      speakCN(`碗里不需要${t.name}汤圆`);
+      return;
+    }
+
+    if (have >= need) {
+      SFX.wrong();
+      soupBowlEl.classList.add('wrong');
+      setTimeout(() => soupBowlEl.classList.remove('wrong'), 400);
+      showToast(`【${t.name}】汤圆已经放够 ${need} 颗啦！`);
+      speakCN(`${t.name}汤圆已经放够啦`);
+      return;
+    }
+
+    bowlBalls.push(t);
+    selectedTangyuanId = null;
+    hintTangyuanId = null;
+    SFX.plop();
+
+    const allDone = Object.entries(tangyuanOrder).every(([id, cnt]) =>
+      bowlBalls.filter(b => b.id === id).length === cnt
+    );
+
+    if (allDone) {
+      tangyuanLocked = true;
+      addStars(1);
+      renderTangyuan();
+      startConfetti();
+      SFX.win();
+      speakCN('太棒了！冬至吃汤圆，圆圆满满！');
+      winTitleEl.textContent = '热腾腾的汤圆煮好啦！';
+      winDescEl.textContent = '冬至吃汤圆，岁岁又年年，太棒了！';
+      pendingTimers.push(setTimeout(() => winModal.classList.add('open'), 850));
+    } else {
+      renderTangyuan();
+      const totalNow = bowlBalls.length;
+      showToast(`扑通！放好 1 颗${t.name}汤圆`);
+      speakCN(`第${CN_NUM[totalNow]}颗`);
+    }
+  }
+
+  soupBowlEl.addEventListener('click', () => {
+    ensureAudio();
+    if (tangyuanLocked) return;
+    if (selectedTangyuanId) {
+      tryAddTangyuan(selectedTangyuanId);
+    } else {
+      SFX.pick();
+      speakTangyuanOrder();
+    }
+  });
+
+  // ===== 模式2：冬至包饺子 =====
+  function startDumplingRound() {
+    clearPendingTimers();
+    cleanupDrag();
+    stopConfetti();
+    winModal.classList.remove('open');
+
+    dumplingLocked = false;
+    selectedFillingId = null;
+    hintFillingId = null;
+    hintWrapperIdx = null;
+
+    targetFilling = FILLING_TYPES[Math.floor(Math.random() * FILLING_TYPES.length)];
+    const count = 2 + Math.floor(Math.random() * 3); // 2~4 个饺子
+    wrappers = Array.from({ length: count }, (_, i) => ({ id: i, state: 'empty' }));
+
+    renderDumpling();
+    speakCN(`请包${CN_NUM[count]}个${targetFilling.name}的饺子`);
+  }
+
+  function renderDumpling() {
+    removeAllGhosts();
+
+    const foldedCount = wrappers.filter(w => w.state === 'folded').length;
+    orderBanner.innerHTML = `
+      <span>🔊 请包 <b>${wrappers.length}</b> 个</span>
+      <span class="order-item-pill">${targetFilling.emoji} ${targetFilling.name} (${foldedCount}/${wrappers.length})</span>
+      <span>放馅后点一下捏起来！</span>
+    `;
+
+    choppingBoardEl.innerHTML = '';
+    wrappers.forEach((w, idx) => {
+      const slot = document.createElement('div');
+      slot.dataset.idx = idx;
+
+      if (w.state === 'empty') {
+        slot.className = `wrapper-slot empty ${hintWrapperIdx === idx ? 'hint-glow' : ''}`;
+        slot.innerHTML = `<div class="wrapper-circle"></div>`;
+        slot.addEventListener('click', () => onWrapperClick(idx, slot));
+      } else if (w.state === 'filled') {
+        slot.className = 'wrapper-slot filled';
+        slot.innerHTML = `
+          <div class="wrapper-circle">${targetFilling.emoji}</div>
+          <span class="pinch-badge">点我捏一捏</span>
+        `;
+        slot.addEventListener('click', () => onWrapperClick(idx, slot));
+      } else {
+        slot.className = 'wrapper-slot folded';
+        slot.innerHTML = `<div class="folded-dumpling">${createDumplingSVG()}</div>`;
+      }
+
+      choppingBoardEl.appendChild(slot);
+    });
+
+    fillingTrayEl.innerHTML = '';
+    FILLING_TYPES.forEach(f => {
+      const card = document.createElement('div');
+      card.className = `ing-card ${selectedFillingId === f.id ? 'selected' : ''} ${hintFillingId === f.id ? 'hint-glow' : ''}`;
+      card.innerHTML = `<span class="ing-emoji">${f.emoji}</span><span class="ing-name">${f.name}</span>`;
+      card.addEventListener('pointerdown', (e) => onTrayPointerDown(e, card, f.id, 'dumpling'));
+      fillingTrayEl.appendChild(card);
+    });
+  }
+
+  function onWrapperClick(idx, slotEl) {
+    ensureAudio();
+    if (dumplingLocked) return;
+    const w = wrappers[idx];
+    if (!w) return;
+
+    if (w.state === 'filled') {
+      // 捏成胖饺子！
+      w.state = 'folded';
+      SFX.pinch();
+      const foldedNow = wrappers.filter(x => x.state === 'folded').length;
+
+      if (foldedNow === wrappers.length) {
+        dumplingLocked = true;
+        addStars(1);
+        renderDumpling();
+        startConfetti();
+        SFX.win();
+        speakCN('太棒了！冬至吃饺子，冬天不冻耳朵！');
+        winTitleEl.textContent = '白白胖胖的饺子包好啦！';
+        winDescEl.textContent = `${wrappers.length} 个${targetFilling.name}大饺子全都捏好啦！`;
+        pendingTimers.push(setTimeout(() => winModal.classList.add('open'), 850));
+      } else {
+        renderDumpling();
+        showToast(`捏好第 ${foldedNow} 个水饺啦！🥟`);
+        speakCN(`捏好第${CN_NUM[foldedNow]}个`);
+      }
+      return;
+    }
+
+    if (w.state === 'empty') {
+      if (!selectedFillingId) {
+        SFX.pick();
+        speakCN(`先放${targetFilling.name}`);
+        return;
+      }
+      tryPutFillingOnWrapper(selectedFillingId, idx, slotEl);
+    }
+  }
+
+  function tryPutFillingOnWrapper(fillingId, idx, slotEl) {
+    if (dumplingLocked) return;
+    const w = wrappers[idx];
+    if (!w || w.state !== 'empty') return;
+
+    const chosen = FILLING_TYPES.find(f => f.id === fillingId);
+    if (!chosen) return;
+
+    if (fillingId === targetFilling.id) {
+      w.state = 'filled';
+      selectedFillingId = null;
+      hintFillingId = null;
+      hintWrapperIdx = null;
+      SFX.plop();
+      renderDumpling();
+      showToast('放好馅啦！再点一下饺子皮捏起来~');
+      speakCN('放好啦，点一下捏起来');
+    } else {
+      selectedFillingId = null;
+      SFX.wrong();
+      renderDumpling();
+      const targetSlot = choppingBoardEl.querySelector(`.wrapper-slot[data-idx="${idx}"]`);
+      if (targetSlot) {
+        targetSlot.classList.add('wrong');
+        setTimeout(() => targetSlot.classList.remove('wrong'), 400);
+      }
+      showToast(`不对哦，订单要的是【${targetFilling.name}】！`);
+      speakCN(`这是${chosen.name}，订单要的是${targetFilling.name}`);
+    }
+  }
+
+  // ===== 统一 Pointer Events 拖拽处理 =====
+  function onTrayPointerDown(e, card, itemId, dragMode) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (dragState) return;
+    if (dragMode === 'tangyuan' && tangyuanLocked) return;
+    if (dragMode === 'dumpling' && dumplingLocked) return;
+
+    e.preventDefault();
+    ensureAudio();
+    removeAllGhosts();
+
+    const rect = card.getBoundingClientRect();
+    dragState = {
+      mode: dragMode,
+      itemId,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      rect,
+      dragging: false,
+      ghost: null,
+      sourceEl: card
+    };
+
+    try { card.setPointerCapture(e.pointerId); } catch (_) {}
+    card.addEventListener('lostpointercapture', handleLostCapture);
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+  }
+
+  function isOverElement(el, cloneRect, pointerX, pointerY, pad = 20) {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    const cx = cloneRect.left + cloneRect.width / 2;
+    const cy = cloneRect.top + cloneRect.height / 2;
+    return (
+      (cx >= r.left - pad && cx <= r.right + pad && cy >= r.top - pad && cy <= r.bottom + pad) ||
+      (pointerX >= r.left - pad && pointerX <= r.right + pad && pointerY >= r.top - pad && pointerY <= r.bottom + pad)
+    );
+  }
+
+  function findDropWrapper(cloneRect, pointerX, pointerY) {
+    const slots = Array.from(choppingBoardEl.querySelectorAll('.wrapper-slot.empty'));
+    const cx = cloneRect.left + cloneRect.width / 2;
+    const cy = cloneRect.top + cloneRect.height / 2;
+    let best = null;
+    let bestDist = Infinity;
+    for (const s of slots) {
+      if (isOverElement(s, cloneRect, pointerX, pointerY, 18)) {
+        const r = s.getBoundingClientRect();
+        const dist = Math.hypot(cx - (r.left + r.width / 2), cy - (r.top + r.height / 2));
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = s;
+        }
+      }
+    }
+    return best;
+  }
+
+  function handlePointerMove(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+
+    if (!dragState.dragging && Math.hypot(dx, dy) > 10) {
+      dragState.dragging = true;
+      selectedTangyuanId = null;
+      selectedFillingId = null;
+      SFX.pick();
+
+      removeAllGhosts();
+      const ghost = dragState.sourceEl.cloneNode(true);
+      ghost.classList.remove('selected', 'hint-glow');
+      ghost.classList.add('drag-ghost');
+      ghost.style.width = `${dragState.rect.width}px`;
+      ghost.style.height = `${dragState.rect.height}px`;
+      document.body.appendChild(ghost);
+      dragState.ghost = ghost;
+      dragState.sourceEl.style.opacity = '0.25';
+    }
+
+    if (dragState.dragging && dragState.ghost) {
+      e.preventDefault();
+      const x = e.clientX - dragState.offsetX;
+      const y = e.clientY - dragState.offsetY;
+      dragState.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.08)`;
+
+      clearDropHighlights();
+      const cloneRect = dragState.ghost.getBoundingClientRect();
+      if (dragState.mode === 'tangyuan') {
+        if (isOverElement(soupBowlEl, cloneRect, e.clientX, e.clientY, 24)) {
+          soupBowlEl.classList.add('drag-over');
+        }
+      } else {
+        const hovered = findDropWrapper(cloneRect, e.clientX, e.clientY);
+        if (hovered) hovered.classList.add('drag-over');
+      }
+    }
+  }
+
+  function handlePointerUp(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const { mode: dMode, itemId, dragging, ghost, sourceEl } = dragState;
+    const ghostRect = ghost ? ghost.getBoundingClientRect() : null;
+
+    if (e.type === 'pointerup' && dragging && ghost && ghostRect) {
+      if (dMode === 'tangyuan' && isOverElement(soupBowlEl, ghostRect, e.clientX, e.clientY, 24)) {
+        cleanupDrag();
+        tryAddTangyuan(itemId);
+        return;
+      }
+      if (dMode === 'dumpling') {
+        const targetSlot = findDropWrapper(ghostRect, e.clientX, e.clientY);
+        if (targetSlot) {
+          cleanupDrag();
+          tryPutFillingOnWrapper(itemId, Number(targetSlot.dataset.idx), targetSlot);
+          return;
+        }
+      }
+
+      // 未命中目标：平滑回弹
+      const originRect = sourceEl.getBoundingClientRect();
+      const cloneRef = ghost;
+      const srcRef = sourceEl;
+      dragState.ghost = null;
+      cleanupDrag();
+      srcRef.style.opacity = '0.25';
+      document.body.appendChild(cloneRef);
+      cloneRef.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+      requestAnimationFrame(() => {
+        cloneRef.style.transform = `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(1)`;
+        cloneRef.style.opacity = '0.85';
+      });
+      setTimeout(() => {
+        cloneRef.remove();
+        srcRef.style.opacity = '';
+      }, 180);
+    } else if (e.type === 'pointerup') {
+      cleanupDrag();
+      if (dMode === 'tangyuan') {
+        selectedTangyuanId = selectedTangyuanId === itemId ? null : itemId;
+        if (selectedTangyuanId) {
+          SFX.pick();
+          const t = TANGYUAN_TYPES.find(x => x.id === itemId);
+          if (t) speakCN(`${t.name}汤圆`);
+        }
+        renderTangyuan();
+      } else {
+        selectedFillingId = selectedFillingId === itemId ? null : itemId;
+        if (selectedFillingId) {
+          SFX.pick();
+          const f = FILLING_TYPES.find(x => x.id === itemId);
+          if (f) speakCN(f.name);
+        }
+        renderDumpling();
+      }
+    } else {
+      cleanupDrag();
+    }
+  }
+
+  // ===== 顶部按钮控制 =====
+  modeBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    switchMode();
+  });
+
+  hintBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    if (mode === 'tangyuan') {
+      if (tangyuanLocked) return;
+      for (const [id, need] of Object.entries(tangyuanOrder)) {
+        const have = bowlBalls.filter(b => b.id === id).length;
+        if (have < need) {
+          hintTangyuanId = id;
+          const t = TANGYUAN_TYPES.find(x => x.id === id);
+          showToast(`小提示：还需要 ${need - have} 颗【${t.name}】汤圆放进碗里！`);
+          speakCN(`放进${t.name}汤圆`);
+          renderTangyuan();
+          return;
+        }
+      }
+    } else {
+      if (dumplingLocked) return;
+      const emptyIdx = wrappers.findIndex(w => w.state === 'empty');
+      if (emptyIdx !== -1) {
+        hintFillingId = targetFilling.id;
+        hintWrapperIdx = emptyIdx;
+        showToast(`小提示：把【${targetFilling.name}】放进发光的饺子皮里！`);
+        speakCN(`把${targetFilling.name}放进饺子皮里`);
+        renderDumpling();
+        return;
+      }
+      const filledIdx = wrappers.findIndex(w => w.state === 'filled');
+      if (filledIdx !== -1) {
+        showToast('点一下放好馅的饺子皮，捏成大饺子！');
+        speakCN('点一下饺子皮捏起来');
+      }
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    if (mode === 'tangyuan') startTangyuanRound();
+    else startDumplingRound();
+  });
+
+  nextRoundBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    if (mode === 'tangyuan') startTangyuanRound();
+    else startDumplingRound();
+  });
+
+  orderBanner.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    if (mode === 'tangyuan') {
+      speakTangyuanOrder();
+    } else {
+      speakCN(`请包${CN_NUM[wrappers.length]}个${targetFilling.name}的饺子`);
+    }
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊 声音' : '🔇 静音';
+    soundBtn.classList.toggle('on', soundEnabled);
+    if (!soundEnabled && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    } else if (soundEnabled) {
+      SFX.pick();
+    }
+  });
+
+  fullBtn.addEventListener('click', () => {
+    SFX.pick();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    fullBtn.textContent = document.fullscreenElement ? '⛶ 退出' : '⛶ 全屏';
+  });
+
+  // 节日撒花彩带
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const ctx = confettiCanvas.getContext('2d');
+  let particles = [];
+  let confettiAnimId = null;
+
+  function resizeCanvas() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function startConfetti() {
+    const colors = ['#FF9F43', '#2ECC71', '#FF6B6B', '#FFD166', '#54A0FF'];
+    particles = Array.from({ length: 110 }, () => ({
+      x: Math.random() * confettiCanvas.width,
+      y: Math.random() * -confettiCanvas.height,
+      w: 9 + Math.random() * 8,
+      h: 6 + Math.random() * 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vy: 2.5 + Math.random() * 4,
+      vx: (Math.random() - 0.5) * 3,
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.2
+    }));
+    loopConfetti();
+  }
+
+  function loopConfetti() {
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vRot;
+      if (p.y > confettiCanvas.height + 20) {
+        p.y = -20;
+        p.x = Math.random() * confettiCanvas.width;
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    confettiAnimId = requestAnimationFrame(loopConfetti);
+  }
+
+  function stopConfetti() {
+    if (confettiAnimId) {
+      cancelAnimationFrame(confettiAnimId);
+      confettiAnimId = null;
+    }
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  }
+
+  startTangyuanRound();
+})();
+</script>
+<script src="../../common/common.js"></script>
+</body>
+</html>

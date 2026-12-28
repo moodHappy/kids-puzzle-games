@@ -860,7 +860,6 @@
     }
     locked = false;
     landedPad = null;
-    showAid = false;
     currentQ = generateQuestion();
 
     nextBtn.classList.remove('ready');
@@ -874,14 +873,14 @@
       <span class="eq-q" id="eqAnswer">?</span>
     `;
 
-    visualAid.classList.add('hidden');
-    hintBtn.textContent = '💡 看图算';
     if (currentQ.op === '+') {
       visualAid.innerHTML = `${'🍀'.repeat(currentQ.a)} <span class="sep">+</span> ${'🍀'.repeat(currentQ.b)}`;
     } else {
       const remain = currentQ.a - currentQ.b;
       visualAid.innerHTML = `${'🍀'.repeat(remain)}${Array(currentQ.b).fill('<span class="faded">🍀</span>').join('')}`;
     }
+    visualAid.classList.toggle('hidden', !showAid);
+    hintBtn.textContent = showAid ? '🙈 收起' : '💡 看图算';
 
     padsRow.innerHTML = '';
     currentQ.options.forEach(num => {
@@ -921,7 +920,7 @@
       SFX.jump();
       setTimeout(() => spawnRippleAt(pad), 360);
 
-      addScore(1);
+      addStars(1);
       stepIndex++;
       renderStepDots();
       nextBtn.classList.add('ready');
@@ -970,6 +969,9 @@
     showAid = !showAid;
     visualAid.classList.toggle('hidden', !showAid);
     hintBtn.textContent = showAid ? '🙈 收起' : '💡 看图算';
+    requestAnimationFrame(() => {
+      positionFrogAt(landedPad || startPad, false);
+    });
   });
 
   modeBtn.addEventListener('click', () => {

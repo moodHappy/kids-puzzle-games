@@ -19,12 +19,14 @@
     html, body {
       margin: 0;
       padding: 0;
-      min-height: 100%;
+      width: 100%;
+      height: 100%;
     }
 
     body {
-      padding: 12px;
-      min-height: 100vh;
+      padding: 10px;
+      height: 100vh;
+      height: 100dvh;
       background: #F5F0E1;
       color: #5A4E3C;
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -64,8 +66,8 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: flex-start;
-      gap: 8px;
-      padding: 10px 14px;
+      gap: 6px;
+      padding: 9px 12px;
       background: #FFFFFF;
       border-bottom: 2px solid #EDE6D4;
       flex-shrink: 0;
@@ -75,12 +77,12 @@
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
 
     .title-area h1 {
       margin: 0;
-      font-size: 1.06rem;
+      font-size: 1.02rem;
       font-weight: 800;
       color: #5A4E3C;
       white-space: nowrap;
@@ -90,10 +92,10 @@
       background: #FFF3E0;
       border: 2px solid #FF9F43;
       color: #D97D25;
-      padding: 2px 10px;
+      padding: 2px 9px;
       border-radius: 999px;
       font-weight: 800;
-      font-size: 0.84rem;
+      font-size: 0.8rem;
       white-space: nowrap;
     }
 
@@ -101,10 +103,10 @@
       background: #FFFBEB;
       border: 2px solid #FBBF24;
       color: #E58E26;
-      padding: 2px 10px;
+      padding: 2px 9px;
       border-radius: 999px;
       font-weight: 800;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       white-space: nowrap;
     }
 
@@ -118,9 +120,9 @@
 
     button.btn {
       border: none;
-      border-radius: 14px;
-      padding: 7px 11px;
-      font-size: 0.82rem;
+      border-radius: 13px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
       font-weight: 800;
       cursor: pointer;
       display: inline-flex;
@@ -161,7 +163,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 14px;
+      padding: 7px 12px;
       background: #FAF6EB;
       border-bottom: 2px solid #EDE6D4;
       flex-shrink: 0;
@@ -172,8 +174,8 @@
       background: #FFFFFF;
       color: #5A4E3C;
       border-radius: 12px;
-      padding: 5px 12px;
-      font-size: 13.5px;
+      padding: 5px 11px;
+      font-size: 13px;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
@@ -186,17 +188,18 @@
     }
 
     .pic-title {
-      font-size: clamp(15px, 3.8vw, 18px);
+      font-size: clamp(14px, 3.6vw, 18px);
       font-weight: 900;
       color: #5A4E3C;
       text-align: center;
+      white-space: nowrap;
     }
 
     /* 主游戏舞台 */
     .game-body {
       flex: 1;
       min-height: 0;
-      padding: 10px 14px 14px;
+      padding: 10px 12px 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -205,16 +208,17 @@
 
     .paint-stage {
       flex: 1;
-      min-height: 170px;
+      min-height: 140px;
       width: 100%;
       background: linear-gradient(180deg, #FFFDF8 0%, #F7F1E2 100%);
       border: 3px solid #E6DEC8;
-      border-radius: 26px;
-      padding: 10px;
+      border-radius: 24px;
+      padding: 8px;
       display: flex;
       align-items: center;
       justify-content: space-evenly;
-      gap: 12px;
+      gap: 10px;
+      overflow: hidden;
       touch-action: none;
     }
 
@@ -223,15 +227,16 @@
       flex-direction: column;
       align-items: center;
       gap: 6px;
+      min-width: 0;
     }
 
     .art-label {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       color: #8C7B65;
       background: #FFFFFF;
       border: 2px solid #E6DEC8;
-      padding: 3px 12px;
+      padding: 3px 10px;
       border-radius: 999px;
       white-space: nowrap;
     }
@@ -239,19 +244,21 @@
     .blueprint-card {
       background: #FFFFFF;
       border: 3px solid #E6DEC8;
-      border-radius: 20px;
-      padding: 6px;
-      box-shadow: 0 6px 16px rgba(90, 78, 60, 0.1);
+      border-radius: 18px;
+      padding: 5px;
+      box-shadow: 0 6px 14px rgba(90, 78, 60, 0.1);
       cursor: pointer;
       touch-action: manipulation;
+      flex-shrink: 0;
     }
 
     .canvas-card {
       background: #FFFFFF;
       border: 4px solid #FF9F43;
-      border-radius: 24px;
-      padding: 8px;
-      box-shadow: 0 10px 24px rgba(90, 78, 60, 0.13);
+      border-radius: 22px;
+      padding: 6px;
+      box-shadow: 0 10px 22px rgba(90, 78, 60, 0.13);
+      flex-shrink: 0;
       transition: border-color 0.25s, box-shadow 0.25s;
     }
 
@@ -283,34 +290,36 @@
       animation: shakeZone 0.38s;
     }
 
-    /* 底部彩色蜡笔盘 */
+    /* 底部彩色蜡笔盘：始终单排自适应，绝不换两行截断 */
     .palette-panel {
       background: #FAF6EB;
       border: 3px dashed #DFD3B8;
-      border-radius: 24px;
-      padding: 10px 12px;
+      border-radius: 22px;
+      padding: 10px;
       display: flex;
       justify-content: center;
       align-items: center;
-      flex-wrap: wrap;
-      gap: clamp(8px, 2.5vw, 16px);
+      flex-wrap: nowrap;
+      gap: clamp(6px, 2vw, 14px);
       flex-shrink: 0;
       touch-action: none;
     }
 
     .crayon-card {
-      width: clamp(56px, 15vw, 84px);
-      height: clamp(64px, 16vw, 88px);
+      flex: 1;
+      min-width: 0;
+      max-width: 84px;
+      height: clamp(64px, 12vh, 84px);
       background: #FFFFFF;
       border: 3px solid #E6DEC8;
-      border-radius: 20px;
-      box-shadow: 0 5px 0 #DFD3B8;
+      border-radius: 18px;
+      box-shadow: 0 4px 0 #DFD3B8;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      padding: 4px;
+      gap: 2px;
+      padding: 4px 2px;
       cursor: grab;
       touch-action: none;
       transition: transform 0.14s, border-color 0.14s, background 0.14s;
@@ -325,27 +334,28 @@
     }
 
     .crayon-card svg {
-      width: clamp(32px, 8vw, 44px);
-      height: clamp(32px, 8vw, 44px);
+      width: clamp(28px, 7.5vw, 42px);
+      height: clamp(28px, 7.5vw, 42px);
     }
 
     .crayon-name {
       font-size: clamp(11px, 2.8vw, 13px);
       font-weight: 800;
       color: #5A4E3C;
+      white-space: nowrap;
     }
 
     .crayon-card.selected {
-      transform: translateY(-4px) scale(1.08);
+      transform: translateY(-3px) scale(1.06);
       border-color: #FF9F43;
       background: #FFF9EE;
-      box-shadow: 0 0 0 4px rgba(255, 159, 67, 0.35);
+      box-shadow: 0 0 0 3.5px rgba(255, 159, 67, 0.35);
     }
 
     .crayon-card.hint-glow {
       border-color: #2ECC71;
       background: #EAFAF1;
-      box-shadow: 0 0 16px rgba(46, 204, 113, 0.72);
+      box-shadow: 0 0 14px rgba(46, 204, 113, 0.72);
     }
 
     .drag-ghost {
@@ -492,10 +502,11 @@
       body { padding: 8px; }
       header.top-bar { padding: 8px 10px; gap: 6px; }
       .controls { margin-left: 0; }
-      button.btn { padding: 6px 9px; font-size: 0.78rem; }
+      button.btn { padding: 6px 8px; font-size: 0.76rem; }
       .sub-bar { padding: 6px 10px; }
-      .game-body { padding: 8px 10px 10px; gap: 8px; }
-      .paint-stage { padding: 8px; gap: 8px; }
+      .game-body { padding: 8px; gap: 8px; }
+      .paint-stage { padding: 6px; gap: 8px; }
+      .palette-panel { padding: 8px; gap: 6px; }
     }
   </style>
 </head>
@@ -528,8 +539,8 @@
   <div class="game-body">
     <div class="paint-stage" id="paintStage">
       <div class="art-col">
-        <span class="art-label">📐 设计图（点我放大）</span>
-        <div class="blueprint-card" id="blueprintCard"></div>
+        <span class="art-label">📐 设计图</span>
+        <div class="blueprint-card" id="blueprintCard" title="点一下放大查看"></div>
       </div>
 
       <div class="art-col">
@@ -577,7 +588,6 @@
     purple: { id: 'purple', name: '紫色', hex: '#A29BFE', dark: '#6C5CE7' }
   };
 
-  // 10 幅精选儿童图画（每幅 5 个清晰易点的大块涂色区，viewBox 240x240）
   const PICTURES = [
     {
       id: 'house', name: '蘑菇小屋', icon: '🏠', bg: '#EBF8FF',
@@ -809,7 +819,7 @@
 
   let stars = 0;
   let picIdx = 0;
-  let paintedMap = {}; // { zoneId: colorId }
+  let paintedMap = {};
   let activeColors = [];
   let selectedColorId = null;
   let hintZoneId = null;
@@ -835,17 +845,21 @@
   }
 
   function fitStageBoxes() {
-    const w = paintStage.clientWidth - 24;
-    const h = paintStage.clientHeight - 46;
-    if (w <= 0 || h <= 0) return;
+    const stageW = paintStage.clientWidth;
+    const stageH = paintStage.clientHeight;
+    if (stageW <= 0 || stageH <= 0) return;
+
+    const availW = stageW - 26; // 扣除左右内边距与列间距
+    const availH = stageH - 46; // 扣除顶部标签文字与内边距
 
     let bpSize, cvSize;
-    if (w < 440) {
-      bpSize = Math.max(92, Math.floor(Math.min(w * 0.34, h * 0.65, 130)));
-      cvSize = Math.max(145, Math.floor(Math.min(w * 0.58, h, 240)));
+    if (availW < 460) {
+      // 手机竖屏：左右合计不超过 availW，且保证短标签不撑宽
+      bpSize = Math.max(82, Math.floor(Math.min(availW * 0.35, availH * 0.72, 124)));
+      cvSize = Math.max(130, Math.floor(Math.min(availW - bpSize - 6, availH, 236)));
     } else {
-      bpSize = Math.max(116, Math.floor(Math.min(h, w * 0.34, 240)));
-      cvSize = Math.max(165, Math.floor(Math.min(h, w * 0.48, 310)));
+      bpSize = Math.max(116, Math.floor(Math.min(availH, availW * 0.34, 240)));
+      cvSize = Math.max(165, Math.floor(Math.min(availH, availW * 0.48, 310)));
     }
 
     blueprintCard.style.width = `${bpSize}px`;
@@ -944,7 +958,7 @@
 
     renderCanvas();
     renderPalette();
-    fitStageBoxes();
+    requestAnimationFrame(fitStageBoxes);
 
     if (shouldSpeak) {
       speakCN(`第${picIdx + 1}幅，我们来涂${pic.name}`);
@@ -1029,7 +1043,6 @@
     }
   }
 
-  // ===== Pointer Events 蜡笔拖拽 + 轻点选色 =====
   function onCrayonPointerDown(e, card, colorObj) {
     if (e.button !== undefined && e.button !== 0) return;
     if (completed || dragState) return;
@@ -1091,7 +1104,7 @@
 
   function handlePointerUp(e) {
     if (!dragState || e.pointerId !== dragState.pointerId) return;
-    const { colorId, colorObj, dragging, ghost, sourceEl } = dragState;
+    const { colorId, colorObj, dragging, ghost } = dragState;
 
     if (e.type === 'pointerup' && dragging && ghost) {
       cleanupDrag();
@@ -1113,7 +1126,6 @@
     }
   }
 
-  // ===== 按钮控制 =====
   prevPicBtn.addEventListener('click', () => {
     ensureAudio();
     SFX.pick();
@@ -1196,7 +1208,6 @@
     fullBtn.textContent = document.fullscreenElement ? '⛶ 退出' : '⛶ 全屏';
   });
 
-  // 撒花彩带
   const confettiCanvas = document.getElementById('confettiCanvas');
   const ctx = confettiCanvas.getContext('2d');
   let particles = [];

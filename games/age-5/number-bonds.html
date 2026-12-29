@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>数的分解与组成</title>
+  <meta name="game-icon" content="🔢" />
+  <meta name="game-desc" content="5和10以内数的分合" />
+  <meta name="game-date" content="2026-12-29T14:18:00+08:00" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      padding: 12px;
+      min-height: 100vh;
+      background: #F5F0E1;
+      color: #5A4E3C;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 490;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 960px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.92);
+      border: 4px solid #E6DEC8;
+      border-radius: 28px;
+      box-shadow: 0 14px 36px rgba(90, 78, 60, 0.14);
+      overflow: hidden;
+    }
+
+    /* 顶部栏：左侧预留给 common.js 插入 🏠 返回按钮 */
+    header.top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #FFFFFF;
+      border-bottom: 2px solid #EDE6D4;
+      flex-shrink: 0;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .title-area h1 {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: #5A4E3C;
+      white-space: nowrap;
+    }
+
+    .progress-badge {
+      background: #EAFAF1;
+      border: 2px solid #2ECC71;
+      color: #1E8449;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      white-space: nowrap;
+    }
+
+    .star-badge {
+      background: #FFFBEB;
+      border: 2px solid #FBBF24;
+      color: #E58E26;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-left: auto;
+    }
+
+    button.btn {
+      border: none;
+      border-radius: 14px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #E6DEC8;
+      color: #5A4E3C;
+      box-shadow: 0 3px 0 #CFC3A6;
+      transition: transform 0.1s, box-shadow 0.1s;
+      font-family: inherit;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    button.btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #CFC3A6;
+    }
+
+    .btn-primary {
+      background: #FF9F43 !important;
+      color: #FFF !important;
+      box-shadow: 0 3px 0 #D97D25 !important;
+    }
+    .btn-primary:active {
+      box-shadow: 0 1px 0 #D97D25 !important;
+    }
+
+    .btn-sound.on {
+      background: #2ECC71;
+      color: #FFF;
+      box-shadow: 0 3px 0 #23A359;
+    }
+
+    /* 主游戏舞台 */
+    .game-body {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      align-items: center;
+      gap: 10px;
+      touch-action: none;
+    }
+
+    .question-banner {
+      font-size: clamp(16px, 4.2vw, 22px);
+      font-weight: 900;
+      background: #FFF3E0;
+      border: 2.5px solid #FFE0B2;
+      padding: 7px 18px;
+      border-radius: 999px;
+      color: #8A5A1E;
+      text-align: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      flex-shrink: 0;
+    }
+
+    /* 分合式图形区 */
+    .bond-card {
+      width: 100%;
+      max-width: 640px;
+      background: #FFFFFF;
+      border: 3px solid #E6DEC8;
+      border-radius: 28px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 24px rgba(90, 78, 60, 0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bond-box {
+      position: relative;
+      width: min(84vw, 340px);
+      aspect-ratio: 360 / 210;
+    }
+
+    .bond-lines {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .bond-node {
+      position: absolute;
+      width: clamp(64px, 16vw, 84px);
+      height: clamp(64px, 16vw, 84px);
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(28px, 7vw, 40px);
+      font-weight: 900;
+      background: #FAF6EB;
+      border: 4px solid #D9CCB0;
+      color: #5A4E3C;
+      box-shadow: 0 5px 12px rgba(90, 78, 60, 0.12);
+      transition: transform 0.18s, background 0.18s, border-color 0.18s;
+    }
+
+    .bond-node.whole {
+      background: #FFF3E0;
+      border-color: #FFB870;
+      color: #D97D25;
+    }
+
+    .bond-node.blank {
+      background: #FFF9EE;
+      border: 4px dashed #FF9F43;
+      color: #FF9F43;
+    }
+
+    .bond-node.blank.drag-over {
+      transform: translate(-50%, -50%) scale(1.12);
+      background: #FFEED6;
+      border-style: solid;
+    }
+
+    .bond-node.blank.correct {
+      border-style: solid;
+      border-color: #2ECC71;
+      background: #EAFAF1;
+      color: #1E8449;
+      animation: popNode 0.35s ease-out;
+    }
+
+    .bond-node.blank.wrong {
+      border-style: solid;
+      border-color: #FF6B6B;
+      background: #FFECEC;
+      animation: shakeNode 0.38s;
+    }
+
+    /* 直观图示区（安全折行不溢出） */
+    .visual-bar {
+      width: 100%;
+      background: #FAF6EB;
+      border-radius: 18px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .visual-half {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 3px 5px;
+      font-size: clamp(18px, 4.5vw, 24px);
+      line-height: 1.15;
+    }
+
+    .visual-half span {
+      display: inline-flex;
+    }
+
+    .visual-half .ghost-fruit {
+      opacity: 0.28;
+      filter: grayscale(0.75);
+    }
+
+    .visual-sep {
+      font-size: 20px;
+      font-weight: 900;
+      color: #FF9F43;
+      flex-shrink: 0;
+    }
+
+    /* 底部数字选项盘 */
+    .choices-panel {
+      width: 100%;
+      max-width: 680px;
+      background: #FAF6EB;
+      border: 3px dashed #DFD3B8;
+      border-radius: 26px;
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: clamp(8px, 2.6vw, 18px);
+      touch-action: none;
+    }
+
+    .num-card {
+      height: clamp(66px, 16vw, 96px);
+      background: #FFFFFF;
+      border: 3.5px solid #E6DEC8;
+      border-radius: 22px;
+      box-shadow: 0 5px 0 #DFD3B8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(28px, 7.5vw, 44px);
+      font-weight: 900;
+      color: #5A4E3C;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.14s, border-color 0.14s, background 0.14s, opacity 0.18s;
+    }
+
+    .num-card:active {
+      cursor: grabbing;
+    }
+
+    .num-card.hint-glow {
+      border-color: #2ECC71;
+      background: #EAFAF1;
+      color: #1E8449;
+      box-shadow: 0 0 16px rgba(46, 204, 113, 0.7);
+      animation: pulseCard 0.8s infinite ease-in-out;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      margin: 0;
+      z-index: 1000;
+      pointer-events: none;
+      transition: none !important;
+      border-color: #FF9F43 !important;
+      box-shadow: 0 18px 34px rgba(90, 78, 60, 0.28) !important;
+    }
+
+    .feedback-toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #FFFFFF;
+      border: 3px solid #FF9F43;
+      color: #5A4E3C;
+      padding: 9px 22px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      box-shadow: 0 8px 20px rgba(90, 78, 60, 0.22);
+      z-index: 200;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .feedback-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .win-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(90, 78, 60, 0.42);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+      padding: 20px;
+    }
+
+    .win-modal.open {
+      display: flex;
+    }
+
+    .win-card {
+      background: #FFFFFF;
+      border: 5px solid #FF9F43;
+      border-radius: 32px;
+      padding: 24px;
+      max-width: 390px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(90, 78, 60, 0.28);
+      animation: popIn 0.4s ease;
+    }
+
+    .win-stars { font-size: 3rem; margin-bottom: 6px; }
+    .win-card h2 { margin: 0 0 8px; color: #5A4E3C; font-size: 1.45rem; }
+    .win-card p { margin: 0 0 18px; color: #8C7B65; font-size: 0.98rem; font-weight: 600; }
+
+    .win-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .win-actions .btn {
+      font-size: 1rem;
+      padding: 11px 22px;
+      border-radius: 16px;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes popNode {
+      0% { transform: translate(-50%, -50%) scale(0.75); }
+      60% { transform: translate(-50%, -50%) scale(1.1); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+
+    @keyframes shakeNode {
+      0%, 100% { transform: translate(-50%, -50%) translateX(0); }
+      25% { transform: translate(-50%, -50%) translateX(-7px); }
+      75% { transform: translate(-50%, -50%) translateX(7px); }
+    }
+
+    @keyframes pulseCard {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 740px) {
+      body { padding: 8px; }
+      header.top-bar { padding: 8px 10px; gap: 6px; }
+      .title-area h1 { font-size: 0.98rem; }
+      .controls { margin-left: 0; width: 100%; justify-content: space-between; gap: 4px; }
+      button.btn { padding: 6px 8px; font-size: 0.74rem; border-radius: 12px; }
+      .game-body { padding: 8px 10px 10px; gap: 8px; }
+      .bond-card { padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app-shell" id="appShell">
+  <header class="top-bar">
+    <div class="title-area">
+      <h1>🔢 数的分解与组成</h1>
+      <span class="progress-badge" id="progressText">第 1 / 5 题</span>
+      <span class="star-badge">⭐ <span id="starCount">0</span></span>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary" id="levelBtn">🌟 5以内</button>
+      <button class="btn" id="aidBtn">🍎 看图</button>
+      <button class="btn" id="hintBtn">💡 提示</button>
+      <button class="btn" id="skipBtn">🔄 换题</button>
+      <button class="btn btn-sound on" id="soundBtn">🔊 声音</button>
+      <button class="btn" id="fullBtn">⛶ 全屏</button>
+    </div>
+  </header>
+
+  <div class="game-body">
+    <div class="question-banner" id="questionBanner">🔊 5 可以分成 2 和几？</div>
+
+    <div class="bond-card">
+      <div class="bond-box">
+        <svg class="bond-lines" viewBox="0 0 360 210" preserveAspectRatio="none">
+          <line x1="180" y1="44" x2="90" y2="164" stroke="#D9CCB0" stroke-width="7" stroke-linecap="round"/>
+          <line x1="180" y1="44" x2="270" y2="164" stroke="#D9CCB0" stroke-width="7" stroke-linecap="round"/>
+        </svg>
+
+        <div class="bond-node whole" id="nodeTop" style="left:50%; top:21%;">5</div>
+        <div class="bond-node" id="nodeLeft" style="left:25%; top:78%;">2</div>
+        <div class="bond-node" id="nodeRight" style="left:75%; top:78%;">?</div>
+      </div>
+
+      <div class="visual-bar" id="visualBar">
+        <div class="visual-half" id="visualLeft"></div>
+        <span class="visual-sep" id="visualSep">+</span>
+        <div class="visual-half" id="visualRight"></div>
+      </div>
+    </div>
+
+    <div class="choices-panel" id="choicesPanel"></div>
+  </div>
+</div>
+
+<div class="feedback-toast" id="toast"></div>
+
+<div class="win-modal" id="winModal">
+  <div class="win-card">
+    <div class="win-stars">🔢🌟🎉</div>
+    <h2>5 题全答对啦！</h2>
+    <p id="winDesc">数的分解与组成已经掌握得滚瓜烂熟啦！</p>
+    <div class="win-actions">
+      <button class="btn" id="switchInWinBtn">🔥 切换难度</button>
+      <button class="btn btn-primary" id="nextRoundBtn">🔄 再玩一轮</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const FRUITS = ['🍎', '🍓', '🍊', '⭐', '🍬'];
+
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.14) {
+    if (!soundEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+  }
+
+  const SFX = {
+    pick()  { playTone(560, 0.07, 'sine', 0, 0.12); },
+    match() {
+      playTone(523, 0.09, 'triangle', 0, 0.16);
+      playTone(659, 0.1, 'triangle', 0.07, 0.16);
+      playTone(784, 0.16, 'triangle', 0.14, 0.18);
+    },
+    wrong() { playTone(240, 0.12, 'triangle', 0, 0.12); playTone(190, 0.16, 'triangle', 0.1, 0.1); },
+    win()   {
+      [523, 587, 659, 784, 880, 1046].forEach((n, i) => playTone(n, 0.22, 'triangle', i * 0.08, 0.18));
+    }
+  };
+
+  let cachedZhVoice = null;
+  function findChineseVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return null;
+    const cnVoice = voices.find(v =>
+      /zh[-_]?cn/i.test(v.lang) ||
+      /普通话|中国大陆|huihui|yaoyao|kangkang|xiaoxiao|yunxi|ting-ting|google\s*普通话/i.test(v.name)
+    );
+    if (cnVoice) return cnVoice;
+    return voices.find(v =>
+      /^zh/i.test(v.lang) ||
+      /cmn/i.test(v.lang) ||
+      /chinese|中文|国语|國語/i.test(v.name)
+    ) || null;
+  }
+
+  if ('speechSynthesis' in window) {
+    cachedZhVoice = findChineseVoice();
+    window.speechSynthesis.onvoiceschanged = () => {
+      cachedZhVoice = findChineseVoice();
+    };
+  }
+
+  function speakCN(chineseText) {
+    if (!soundEnabled || !('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!cachedZhVoice && voices.length > 0) cachedZhVoice = findChineseVoice();
+    if (voices.length > 0 && !cachedZhVoice) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(chineseText);
+      if (cachedZhVoice) {
+        u.voice = cachedZhVoice;
+        u.lang = cachedZhVoice.lang || 'zh-CN';
+      } else {
+        u.lang = 'zh-CN';
+      }
+      u.rate = 0.96;
+      u.pitch = 1.15;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  const progressText = document.getElementById('progressText');
+  const starCountEl = document.getElementById('starCount');
+  const levelBtn = document.getElementById('levelBtn');
+  const aidBtn = document.getElementById('aidBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const skipBtn = document.getElementById('skipBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const fullBtn = document.getElementById('fullBtn');
+
+  const questionBanner = document.getElementById('questionBanner');
+  const nodeTop = document.getElementById('nodeTop');
+  const nodeLeft = document.getElementById('nodeLeft');
+  const nodeRight = document.getElementById('nodeRight');
+  const visualBar = document.getElementById('visualBar');
+  const visualLeft = document.getElementById('visualLeft');
+  const visualRight = document.getElementById('visualRight');
+  const visualSep = document.getElementById('visualSep');
+  const choicesPanel = document.getElementById('choicesPanel');
+
+  const toastEl = document.getElementById('toast');
+  const winModal = document.getElementById('winModal');
+  const winDescEl = document.getElementById('winDesc');
+  const switchInWinBtn = document.getElementById('switchInWinBtn');
+  const nextRoundBtn = document.getElementById('nextRoundBtn');
+
+  let stars = 0;
+  let maxBond = 5;   // 5 (入门) | 10 (进阶)
+  let showAid = true;
+  let stepIndex = 0; // 0..4
+  let currentQ = null; // { whole, left, right, blankPos: 'top'|'left'|'right', answer, choices, icon }
+  let locked = false;
+  let hintNum = null;
+  let nextTimer = null;
+  let toastTimer = null;
+  let dragState = null;
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function addStars(n = 1) {
+    stars += n;
+    starCountEl.textContent = stars;
+    if (window.KidsCommon) {
+      window.KidsCommon.addStars(n);
+    }
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+  }
+
+  function clearTimers() {
+    if (nextTimer) {
+      clearTimeout(nextTimer);
+      nextTimer = null;
+    }
+  }
+
+  function removeAllGhosts() {
+    document.querySelectorAll('.drag-ghost').forEach(g => g.remove());
+    document.querySelectorAll('.num-card').forEach(el => {
+      el.style.opacity = '';
+    });
+  }
+
+  function getBlankNode() {
+    if (!currentQ) return null;
+    if (currentQ.blankPos === 'top') return nodeTop;
+    if (currentQ.blankPos === 'left') return nodeLeft;
+    return nodeRight;
+  }
+
+  function cleanupDrag() {
+    window.removeEventListener('pointermove', handlePointerMove);
+    window.removeEventListener('pointerup', handlePointerUp);
+    window.removeEventListener('pointercancel', handlePointerUp);
+    if (dragState && dragState.sourceEl) {
+      try {
+        if (dragState.sourceEl.hasPointerCapture(dragState.pointerId)) {
+          dragState.sourceEl.releasePointerCapture(dragState.pointerId);
+        }
+      } catch (_) {}
+      dragState.sourceEl.removeEventListener('lostpointercapture', handleLostCapture);
+    }
+    dragState = null;
+    [nodeTop, nodeLeft, nodeRight].forEach(n => n.classList.remove('drag-over'));
+    removeAllGhosts();
+  }
+
+  function handleLostCapture(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    cleanupDrag();
+  }
+
+  window.addEventListener('blur', cleanupDrag);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cleanupDrag();
+  });
+
+  function generateQuestion() {
+    let whole, left, right;
+    if (maxBond === 5) {
+      whole = 2 + Math.floor(Math.random() * 4); // 2..5
+    } else {
+      // 10以内重点练 6..10（高概率出 8, 9, 10 凑十）
+      whole = Math.random() < 0.72
+        ? (7 + Math.floor(Math.random() * 4)) // 7..10
+        : (5 + Math.floor(Math.random() * 2)); // 5..6
+    }
+
+    left = 1 + Math.floor(Math.random() * (whole - 1));
+    right = whole - left;
+
+    // 约 60% 考分解（左空或右空），40% 考组成（上空）
+    const roll = Math.random();
+    let blankPos;
+    if (roll < 0.30) blankPos = 'left';
+    else if (roll < 0.62) blankPos = 'right';
+    else blankPos = 'top';
+
+    const answer = blankPos === 'top' ? whole : (blankPos === 'left' ? left : right);
+
+    // 避免连续两题完全一样
+    if (currentQ && currentQ.whole === whole && currentQ.left === left && currentQ.blankPos === blankPos) {
+      if (whole < maxBond) whole++;
+      else left = left > 1 ? left - 1 : left + 1;
+      right = whole - left;
+    }
+
+    const finalAns = blankPos === 'top' ? whole : (blankPos === 'left' ? left : right);
+
+    const opts = new Set([finalAns]);
+    while (opts.size < 4) {
+      const delta = Math.floor(Math.random() * 5) - 2;
+      const cand = Math.max(1, Math.min(maxBond, finalAns + delta));
+      if (!opts.has(cand)) {
+        opts.add(cand);
+      } else {
+        opts.add(1 + Math.floor(Math.random() * maxBond));
+      }
+    }
+
+    const icon = FRUITS[Math.floor(Math.random() * FRUITS.length)];
+    return { whole, left, right, blankPos, answer: finalAns, choices: shuffle([...opts]), icon };
+  }
+
+  function getQuestionText(q) {
+    if (q.blankPos === 'top') {
+      return `${q.left} 和 ${q.right} 合起来是几？`;
+    }
+    if (q.blankPos === 'right') {
+      return `${q.whole} 可以分成 ${q.left} 和几？`;
+    }
+    return `${q.whole} 可以分成几和 ${q.right}？`;
+  }
+
+  function getSolvedText(q) {
+    if (q.blankPos === 'top') {
+      return `${q.left} 和 ${q.right} 合起来是 ${q.whole}`;
+    }
+    return `${q.whole} 可以分成 ${q.left} 和 ${q.right}`;
+  }
+
+  function renderVisualAid() {
+    visualBar.classList.toggle('hidden', !showAid);
+    aidBtn.textContent = showAid ? '🙈 隐图' : '🍎 看图';
+    if (!showAid || !currentQ) return;
+
+    const { left, right, blankPos, icon } = currentQ;
+
+    const makeIcons = (count, isGhost) =>
+      Array.from({ length: count }, () =>
+        `<span class="${isGhost ? 'ghost-fruit' : ''}">${icon}</span>`
+      ).join('');
+
+    if (blankPos === 'top') {
+      visualSep.textContent = '+';
+      visualLeft.innerHTML = makeIcons(left, false);
+      visualRight.innerHTML = makeIcons(right, false);
+    } else if (blankPos === 'right') {
+      visualSep.textContent = '|';
+      visualLeft.innerHTML = makeIcons(left, false);
+      visualRight.innerHTML = makeIcons(right, true);
+    } else {
+      visualSep.textContent = '|';
+      visualLeft.innerHTML = makeIcons(left, true);
+      visualRight.innerHTML = makeIcons(right, false);
+    }
+  }
+
+  function startQuestion(shouldSpeak = true) {
+    clearTimers();
+    cleanupDrag();
+    stopConfetti();
+    winModal.classList.remove('open');
+
+    if (stepIndex >= 5) stepIndex = 0;
+    locked = false;
+    hintNum = null;
+    currentQ = generateQuestion();
+
+    progressText.textContent = `第 ${stepIndex + 1} / 5 题`;
+    const qText = getQuestionText(currentQ);
+    questionBanner.textContent = `🔊 ${qText}`;
+
+    [nodeTop, nodeLeft, nodeRight].forEach(n => {
+      n.className = 'bond-node';
+    });
+    nodeTop.classList.add('whole');
+
+    nodeTop.textContent = currentQ.blankPos === 'top' ? '?' : currentQ.whole;
+    nodeLeft.textContent = currentQ.blankPos === 'left' ? '?' : currentQ.left;
+    nodeRight.textContent = currentQ.blankPos === 'right' ? '?' : currentQ.right;
+
+    const blankNode = getBlankNode();
+    if (blankNode) blankNode.classList.add('blank');
+
+    renderVisualAid();
+    renderChoices();
+
+    if (shouldSpeak) {
+      speakCN(qText);
+    }
+  }
+
+  function renderChoices() {
+    removeAllGhosts();
+    choicesPanel.innerHTML = '';
+
+    currentQ.choices.forEach(num => {
+      const card = document.createElement('div');
+      card.className = `num-card ${hintNum === num ? 'hint-glow' : ''}`;
+      card.textContent = num;
+      card.addEventListener('pointerdown', (e) => onCardPointerDown(e, card, num));
+      choicesPanel.appendChild(card);
+    });
+  }
+
+  function tryAnswer(num) {
+    if (locked || !currentQ) return;
+    const blankNode = getBlankNode();
+    if (!blankNode) return;
+
+    if (num === currentQ.answer) {
+      locked = true;
+      hintNum = null;
+      renderChoices();
+
+      blankNode.textContent = num;
+      blankNode.classList.add('correct');
+
+      // 填对后把虚线图标点亮成实色
+      if (showAid) {
+        visualBar.querySelectorAll('.ghost-fruit').forEach(el => el.classList.remove('ghost-fruit'));
+      }
+
+      addStars(1);
+      stepIndex++;
+      SFX.match();
+
+      const solvedStr = getSolvedText(currentQ);
+      showToast(`对啦！${solvedStr} ⭐`);
+      speakCN(`对啦，${solvedStr}`);
+
+      if (stepIndex >= 5) {
+        progressText.textContent = '完成 5 / 5 ✓';
+        SFX.win();
+        startConfetti();
+        winDescEl.textContent = maxBond === 5
+          ? '5以内数的分与合全都会啦，要不要试试 10以内？'
+          : '10以内数的分与合全都会啦，太厉害了！';
+        switchInWinBtn.textContent = maxBond === 5 ? '🔥 试试10以内' : '🌟 回5以内';
+        nextTimer = setTimeout(() => winModal.classList.add('open'), 1150);
+      } else {
+        nextTimer = setTimeout(() => startQuestion(true), 1850);
+      }
+    } else {
+      SFX.wrong();
+      blankNode.classList.add('wrong');
+      setTimeout(() => blankNode.classList.remove('wrong'), 400);
+      showToast('再数一数哦，这个数字不对呢~');
+      speakCN('再想想看，这个数字不对哦');
+    }
+  }
+
+  // ===== Pointer Events 拖拽（轻点可直接作答）=====
+  function onCardPointerDown(e, card, num) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (locked || dragState) return;
+
+    e.preventDefault();
+    ensureAudio();
+    removeAllGhosts();
+
+    const rect = card.getBoundingClientRect();
+    dragState = {
+      num,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      rect,
+      dragging: false,
+      ghost: null,
+      sourceEl: card
+    };
+
+    try { card.setPointerCapture(e.pointerId); } catch (_) {}
+    card.addEventListener('lostpointercapture', handleLostCapture);
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+  }
+
+  function isOverBlank(cloneRect, pointerX, pointerY) {
+    const blankNode = getBlankNode();
+    if (!blankNode) return false;
+    const r = blankNode.getBoundingClientRect();
+    const cx = cloneRect.left + cloneRect.width / 2;
+    const cy = cloneRect.top + cloneRect.height / 2;
+    const pad = 26;
+    return (
+      (cx >= r.left - pad && cx <= r.right + pad && cy >= r.top - pad && cy <= r.bottom + pad) ||
+      (pointerX >= r.left - pad && pointerX <= r.right + pad && pointerY >= r.top - pad && pointerY <= r.bottom + pad)
+    );
+  }
+
+  function handlePointerMove(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+
+    if (!dragState.dragging && Math.hypot(dx, dy) > 10) {
+      dragState.dragging = true;
+      SFX.pick();
+
+      removeAllGhosts();
+      const ghost = dragState.sourceEl.cloneNode(true);
+      ghost.classList.remove('hint-glow');
+      ghost.classList.add('drag-ghost');
+      ghost.style.width = `${dragState.rect.width}px`;
+      ghost.style.height = `${dragState.rect.height}px`;
+      document.body.appendChild(ghost);
+      dragState.ghost = ghost;
+      dragState.sourceEl.style.opacity = '0.25';
+    }
+
+    if (dragState.dragging && dragState.ghost) {
+      e.preventDefault();
+      const x = e.clientX - dragState.offsetX;
+      const y = e.clientY - dragState.offsetY;
+      dragState.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.06)`;
+
+      const blankNode = getBlankNode();
+      if (blankNode) {
+        blankNode.classList.toggle('drag-over', isOverBlank(dragState.ghost.getBoundingClientRect(), e.clientX, e.clientY));
+      }
+    }
+  }
+
+  function handlePointerUp(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const { num, dragging, ghost, sourceEl } = dragState;
+    const ghostRect = ghost ? ghost.getBoundingClientRect() : null;
+
+    if (e.type === 'pointerup' && dragging && ghost && ghostRect) {
+      if (isOverBlank(ghostRect, e.clientX, e.clientY)) {
+        cleanupDrag();
+        tryAnswer(num);
+        return;
+      }
+
+      const originRect = sourceEl.getBoundingClientRect();
+      const cloneRef = ghost;
+      const srcRef = sourceEl;
+      dragState.ghost = null;
+      cleanupDrag();
+      srcRef.style.opacity = '0.25';
+      document.body.appendChild(cloneRef);
+      cloneRef.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+      requestAnimationFrame(() => {
+        cloneRef.style.transform = `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(1)`;
+        cloneRef.style.opacity = '0.85';
+      });
+      setTimeout(() => {
+        cloneRef.remove();
+        srcRef.style.opacity = '';
+      }, 180);
+    } else if (e.type === 'pointerup') {
+      cleanupDrag();
+      tryAnswer(num);
+    } else {
+      cleanupDrag();
+    }
+  }
+
+  // ===== 按钮控制 =====
+  function toggleLevel() {
+    maxBond = maxBond === 5 ? 10 : 5;
+    stepIndex = 0;
+    showAid = maxBond === 5;
+    levelBtn.textContent = maxBond === 5 ? '🌟 5以内' : '🔥 10以内';
+    showToast(maxBond === 5 ? '已切换到 5以内入门（带水果提示）' : '已切换到 10以内进阶（挑战心算）');
+    startQuestion(true);
+  }
+
+  levelBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    toggleLevel();
+  });
+
+  switchInWinBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    toggleLevel();
+  });
+
+  aidBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    showAid = !showAid;
+    renderVisualAid();
+  });
+
+  hintBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    if (locked || !currentQ) return;
+    hintNum = currentQ.answer;
+    if (!showAid) {
+      showAid = true;
+      renderVisualAid();
+    }
+    renderChoices();
+    showToast(`小提示：看看水果个数，选绿色发光的数字 ${currentQ.answer}！`);
+    speakCN(`小提示，答案是${currentQ.answer}`);
+  });
+
+  skipBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    startQuestion(true);
+  });
+
+  nextRoundBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    stepIndex = 0;
+    startQuestion(true);
+  });
+
+  questionBanner.addEventListener('click', () => {
+    ensureAudio();
+    if (!currentQ) return;
+    SFX.pick();
+    speakCN(locked ? getSolvedText(currentQ) : getQuestionText(currentQ));
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊 声音' : '🔇 静音';
+    soundBtn.classList.toggle('on', soundEnabled);
+    if (!soundEnabled && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    } else if (soundEnabled) {
+      SFX.pick();
+    }
+  });
+
+  fullBtn.addEventListener('click', () => {
+    SFX.pick();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    fullBtn.textContent = document.fullscreenElement ? '⛶ 退出' : '⛶ 全屏';
+  });
+
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const ctx = confettiCanvas.getContext('2d');
+  let particles = [];
+  let confettiAnimId = null;
+
+  function resizeCanvas() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function startConfetti() {
+    const colors = ['#2ECC71', '#FF9F43', '#FECA57', '#54A0FF', '#FF6B6B'];
+    particles = Array.from({ length: 110 }, () => ({
+      x: Math.random() * confettiCanvas.width,
+      y: Math.random() * -confettiCanvas.height,
+      w: 9 + Math.random() * 8,
+      h: 6 + Math.random() * 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vy: 2.5 + Math.random() * 4,
+      vx: (Math.random() - 0.5) * 3,
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.2
+    }));
+    loopConfetti();
+  }
+
+  function loopConfetti() {
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vRot;
+      if (p.y > confettiCanvas.height + 20) {
+        p.y = -20;
+        p.x = Math.random() * confettiCanvas.width;
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    confettiAnimId = requestAnimationFrame(loopConfetti);
+  }
+
+  function stopConfetti() {
+    if (confettiAnimId) {
+      cancelAnimationFrame(confettiAnimId);
+      confettiAnimId = null;
+    }
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  }
+
+  startQuestion(false);
+})();
+</script>
+<script src="../../common/common.js"></script>
+</body>
+</html>

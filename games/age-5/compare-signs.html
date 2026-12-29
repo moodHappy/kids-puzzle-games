@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>大于小于等于</title>
+  <meta name="game-icon" content="🐊" />
+  <meta name="game-desc" content="鳄鱼张嘴学大于小于等于" />
+  <meta name="game-date" content="2026-12-29T13:54:00+08:00" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      padding: 12px;
+      min-height: 100vh;
+      background: #F5F0E1;
+      color: #5A4E3C;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 490;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 960px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.92);
+      border: 4px solid #E6DEC8;
+      border-radius: 28px;
+      box-shadow: 0 14px 36px rgba(90, 78, 60, 0.14);
+      overflow: hidden;
+    }
+
+    /* 顶部栏：左侧预留给 common.js 插入 🏠 返回按钮 */
+    header.top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #FFFFFF;
+      border-bottom: 2px solid #EDE6D4;
+      flex-shrink: 0;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .title-area h1 {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: #5A4E3C;
+      white-space: nowrap;
+    }
+
+    .progress-badge {
+      background: #EAFAF1;
+      border: 2px solid #2ECC71;
+      color: #1E8449;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      white-space: nowrap;
+    }
+
+    .star-badge {
+      background: #FFFBEB;
+      border: 2px solid #FBBF24;
+      color: #E58E26;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-left: auto;
+    }
+
+    button.btn {
+      border: none;
+      border-radius: 14px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #E6DEC8;
+      color: #5A4E3C;
+      box-shadow: 0 3px 0 #CFC3A6;
+      transition: transform 0.1s, box-shadow 0.1s;
+      font-family: inherit;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    button.btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #CFC3A6;
+    }
+
+    .btn-primary {
+      background: #FF9F43 !important;
+      color: #FFF !important;
+      box-shadow: 0 3px 0 #D97D25 !important;
+    }
+    .btn-primary:active {
+      box-shadow: 0 1px 0 #D97D25 !important;
+    }
+
+    .btn-sound.on {
+      background: #2ECC71;
+      color: #FFF;
+      box-shadow: 0 3px 0 #23A359;
+    }
+
+    /* 主游戏区 */
+    .game-body {
+      flex: 1;
+      min-height: 0;
+      padding: 12px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      align-items: center;
+      gap: 12px;
+      touch-action: none;
+    }
+
+    .guide-tip {
+      font-size: clamp(13.5px, 3.5vw, 18px);
+      font-weight: 800;
+      background: #FFF3E0;
+      border: 2px solid #FFE0B2;
+      padding: 7px 16px;
+      border-radius: 999px;
+      color: #8A5A1E;
+      text-align: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    /* 左右对比舞台 */
+    .compare-row {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 2.2vw, 20px);
+    }
+
+    .side-card {
+      flex: 1;
+      min-width: 0;
+      min-height: clamp(146px, 26vh, 210px);
+      background: #FFFFFF;
+      border: 4px solid #E6DEC8;
+      border-radius: 28px;
+      padding: 12px 8px;
+      box-shadow: 0 10px 24px rgba(90, 78, 60, 0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      overflow: hidden;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, background 0.2s;
+    }
+
+    .side-card.bigger {
+      border-color: #2ECC71;
+      background: #EAFAF1;
+      transform: scale(1.04);
+    }
+
+    .side-card.equal-ok {
+      border-color: #2ECC71;
+      background: #EAFAF1;
+    }
+
+    .side-num {
+      font-size: clamp(38px, 10vw, 64px);
+      font-weight: 900;
+      line-height: 1;
+      color: #5A4E3C;
+    }
+
+    .side-items {
+      width: 100%;
+      max-width: 136px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 3px 5px;
+      font-size: clamp(17px, 4.4vw, 26px);
+      line-height: 1.15;
+    }
+
+    .side-items span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 中间问号 / 鳄鱼符号框 */
+    .sign-slot {
+      width: clamp(64px, 16.5vw, 110px);
+      height: clamp(64px, 16.5vw, 110px);
+      flex-shrink: 0;
+      border-radius: 22px;
+      background: #FFF9EE;
+      border: 4px dashed #FF9F43;
+      color: #FF9F43;
+      font-size: clamp(32px, 8.5vw, 50px);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      transition: transform 0.18s, background 0.18s, border-color 0.18s;
+    }
+
+    .sign-slot * {
+      pointer-events: none;
+    }
+
+    .sign-slot svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .sign-slot.drag-over {
+      transform: scale(1.1);
+      background: #FFEED6;
+      border-style: solid;
+    }
+
+    .sign-slot.correct {
+      border-style: solid;
+      border-color: #2ECC71;
+      background: #EAFAF1;
+      animation: popIn 0.35s ease-out;
+    }
+
+    .sign-slot.wrong {
+      border-style: solid;
+      border-color: #FF6B6B;
+      background: #FFECEC;
+      animation: shake 0.4s;
+    }
+
+    /* 底部 3 个符号卡片 */
+    .symbols-panel {
+      width: 100%;
+      max-width: 680px;
+      background: #FAF6EB;
+      border: 3px dashed #DFD3B8;
+      border-radius: 26px;
+      padding: 12px 12px;
+      display: flex;
+      justify-content: space-evenly;
+      align-items: center;
+      gap: clamp(8px, 2.8vw, 22px);
+      touch-action: none;
+    }
+
+    .sign-card {
+      flex: 1;
+      max-width: 168px;
+      height: clamp(86px, 20vw, 122px);
+      background: #FFFFFF;
+      border: 3.5px solid #E6DEC8;
+      border-radius: 22px;
+      box-shadow: 0 5px 0 #DFD3B8;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.14s, border-color 0.14s, opacity 0.18s;
+    }
+
+    .sign-card:active {
+      cursor: grabbing;
+    }
+
+    .sign-card * {
+      pointer-events: none;
+    }
+
+    .sign-card svg {
+      width: clamp(44px, 11vw, 66px);
+      height: clamp(38px, 9.5vw, 56px);
+      display: block;
+    }
+
+    .sign-card .sign-label {
+      font-size: clamp(13px, 3.4vw, 16px);
+      font-weight: 800;
+      color: #5A4E3C;
+      white-space: nowrap;
+    }
+
+    .sign-card.hint-glow {
+      border-color: #2ECC71;
+      background: #EAFAF1;
+      box-shadow: 0 0 18px rgba(46, 204, 113, 0.7);
+      animation: pulseCard 0.8s infinite ease-in-out;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      margin: 0;
+      z-index: 1000;
+      pointer-events: none;
+      transition: none !important;
+      border-color: #FF9F43 !important;
+      box-shadow: 0 18px 34px rgba(90, 78, 60, 0.28) !important;
+    }
+
+    .feedback-toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #FFFFFF;
+      border: 3px solid #FF9F43;
+      color: #5A4E3C;
+      padding: 9px 22px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      box-shadow: 0 8px 20px rgba(90, 78, 60, 0.22);
+      z-index: 200;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .feedback-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .win-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(90, 78, 60, 0.42);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+      padding: 20px;
+    }
+
+    .win-modal.open {
+      display: flex;
+    }
+
+    .win-card {
+      background: #FFFFFF;
+      border: 5px solid #FF9F43;
+      border-radius: 32px;
+      padding: 24px;
+      max-width: 390px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(90, 78, 60, 0.28);
+      animation: popIn 0.4s ease;
+    }
+
+    .win-stars { font-size: 3rem; margin-bottom: 6px; }
+    .win-card h2 { margin: 0 0 8px; color: #5A4E3C; font-size: 1.45rem; }
+    .win-card p { margin: 0 0 18px; color: #8C7B65; font-size: 0.98rem; font-weight: 600; }
+
+    .win-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .win-actions .btn {
+      font-size: 1rem;
+      padding: 11px 22px;
+      border-radius: 16px;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); }
+      60% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes pulseCard {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px); }
+      75% { transform: translateX(7px); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 740px) {
+      body { padding: 8px; }
+      header.top-bar { padding: 8px 10px; gap: 6px; }
+      .title-area h1 { font-size: 0.98rem; }
+      .controls { margin-left: 0; width: 100%; justify-content: space-between; gap: 4px; }
+      button.btn { padding: 6px 8px; font-size: 0.74rem; border-radius: 12px; }
+      .game-body { padding: 8px 10px 10px; gap: 10px; }
+      .symbols-panel { padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app-shell" id="appShell">
+  <header class="top-bar">
+    <div class="title-area">
+      <h1>🐊 大于小于等于</h1>
+      <span class="progress-badge" id="progressText">第 1 / 5 题</span>
+      <span class="star-badge">⭐ <span id="starCount">0</span></span>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary" id="modeBtn">🍎 看图</button>
+      <button class="btn" id="hintBtn">💡 提示</button>
+      <button class="btn" id="skipBtn">🔄 换题</button>
+      <button class="btn btn-sound on" id="soundBtn">🔊 声音</button>
+      <button class="btn" id="fullBtn">⛶ 全屏</button>
+    </div>
+  </header>
+
+  <div class="game-body">
+    <div class="guide-tip" id="guideTip">
+      🔊 鳄鱼大嘴永远吃掉更大的数！一样多用等于号
+    </div>
+
+    <div class="compare-row">
+      <div class="side-card" id="leftCard">
+        <div class="side-num" id="leftNum">5</div>
+        <div class="side-items" id="leftItems"></div>
+      </div>
+
+      <div class="sign-slot" id="signSlot">?</div>
+
+      <div class="side-card" id="rightCard">
+        <div class="side-num" id="rightNum">3</div>
+        <div class="side-items" id="rightItems"></div>
+      </div>
+    </div>
+
+    <div class="symbols-panel" id="symbolsPanel"></div>
+  </div>
+</div>
+
+<div class="feedback-toast" id="toast"></div>
+
+<div class="win-modal" id="winModal">
+  <div class="win-card">
+    <div class="win-stars">🐊🌟🎉</div>
+    <h2>5 题全过关啦！</h2>
+    <p>大嘴朝大数、一样用等于，你已经完全学会比大小啦！</p>
+    <div class="win-actions">
+      <button class="btn btn-primary" id="nextRoundBtn">🔄 再玩一轮</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const ITEM_ICONS = ['🍎', '🍓', '🍌', '⭐', '🐣', '🎈'];
+
+  const SIGNS = [
+    {
+      id: 'gt',
+      symbol: '>',
+      name: '大于号',
+      svg: `<svg viewBox="0 0 80 70">
+        <path d="M12,14 L64,35 L12,56" fill="none" stroke="#2ECC71" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12,14 L64,35 L12,56" fill="none" stroke="#1E8449" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <polygon points="22,19 28,25 20,27" fill="#FFFFFF"/>
+        <polygon points="36,25 42,30 34,32" fill="#FFFFFF"/>
+        <polygon points="22,51 28,45 20,43" fill="#FFFFFF"/>
+        <polygon points="36,45 42,40 34,38" fill="#FFFFFF"/>
+        <circle cx="48" cy="18" r="7" fill="#FFFFFF" stroke="#1E8449" stroke-width="2.5"/>
+        <circle cx="47" cy="18" r="3.2" fill="#2F2A24"/>
+      </svg>`
+    },
+    {
+      id: 'eq',
+      symbol: '=',
+      name: '等于号',
+      svg: `<svg viewBox="0 0 80 70">
+        <line x1="14" y1="24" x2="66" y2="24" stroke="#FF9F43" stroke-width="12" stroke-linecap="round"/>
+        <line x1="14" y1="46" x2="66" y2="46" stroke="#FF9F43" stroke-width="12" stroke-linecap="round"/>
+        <line x1="14" y1="24" x2="66" y2="24" stroke="#D97D25" stroke-width="3" stroke-linecap="round"/>
+        <line x1="14" y1="46" x2="66" y2="46" stroke="#D97D25" stroke-width="3" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: 'lt',
+      symbol: '<',
+      name: '小于号',
+      svg: `<svg viewBox="0 0 80 70">
+        <path d="M68,14 L16,35 L68,56" fill="none" stroke="#2ECC71" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M68,14 L16,35 L68,56" fill="none" stroke="#1E8449" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <polygon points="58,19 52,25 60,27" fill="#FFFFFF"/>
+        <polygon points="44,25 38,30 46,32" fill="#FFFFFF"/>
+        <polygon points="58,51 52,45 60,43" fill="#FFFFFF"/>
+        <polygon points="44,45 38,40 46,38" fill="#FFFFFF"/>
+        <circle cx="32" cy="18" r="7" fill="#FFFFFF" stroke="#1E8449" stroke-width="2.5"/>
+        <circle cx="33" cy="18" r="3.2" fill="#2F2A24"/>
+      </svg>`
+    }
+  ];
+
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.14) {
+    if (!soundEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+  }
+
+  const SFX = {
+    pick()  { playTone(560, 0.07, 'sine', 0, 0.12); },
+    match() {
+      playTone(523, 0.09, 'triangle', 0, 0.16);
+      playTone(659, 0.1, 'triangle', 0.07, 0.16);
+      playTone(784, 0.16, 'triangle', 0.14, 0.18);
+    },
+    wrong() { playTone(240, 0.12, 'triangle', 0, 0.12); playTone(190, 0.16, 'triangle', 0.1, 0.1); },
+    win()   {
+      [523, 587, 659, 784, 880, 1046].forEach((n, i) => playTone(n, 0.22, 'triangle', i * 0.08, 0.18));
+    }
+  };
+
+  let cachedZhVoice = null;
+  function findChineseVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return null;
+    const cnVoice = voices.find(v =>
+      /zh[-_]?cn/i.test(v.lang) ||
+      /普通话|中国大陆|huihui|yaoyao|kangkang|xiaoxiao|yunxi|ting-ting|google\s*普通话/i.test(v.name)
+    );
+    if (cnVoice) return cnVoice;
+    return voices.find(v =>
+      /^zh/i.test(v.lang) ||
+      /cmn/i.test(v.lang) ||
+      /chinese|中文|国语|國語/i.test(v.name)
+    ) || null;
+  }
+
+  if ('speechSynthesis' in window) {
+    cachedZhVoice = findChineseVoice();
+    window.speechSynthesis.onvoiceschanged = () => {
+      cachedZhVoice = findChineseVoice();
+    };
+  }
+
+  function speakCN(chineseText) {
+    if (!soundEnabled || !('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!cachedZhVoice && voices.length > 0) cachedZhVoice = findChineseVoice();
+    if (voices.length > 0 && !cachedZhVoice) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(chineseText);
+      if (cachedZhVoice) {
+        u.voice = cachedZhVoice;
+        u.lang = cachedZhVoice.lang || 'zh-CN';
+      } else {
+        u.lang = 'zh-CN';
+      }
+      u.rate = 0.96;
+      u.pitch = 1.15;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  const progressText = document.getElementById('progressText');
+  const starCountEl = document.getElementById('starCount');
+  const modeBtn = document.getElementById('modeBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const skipBtn = document.getElementById('skipBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const fullBtn = document.getElementById('fullBtn');
+  const guideTip = document.getElementById('guideTip');
+
+  const leftCard = document.getElementById('leftCard');
+  const rightCard = document.getElementById('rightCard');
+  const leftNumEl = document.getElementById('leftNum');
+  const rightNumEl = document.getElementById('rightNum');
+  const leftItemsEl = document.getElementById('leftItems');
+  const rightItemsEl = document.getElementById('rightItems');
+  const signSlot = document.getElementById('signSlot');
+  const symbolsPanel = document.getElementById('symbolsPanel');
+
+  const toastEl = document.getElementById('toast');
+  const winModal = document.getElementById('winModal');
+  const nextRoundBtn = document.getElementById('nextRoundBtn');
+
+  let stars = 0;
+  let numOnlyMode = false;
+  let stepIndex = 0;
+  let currentQ = null;
+  let locked = false;
+  let hintSignId = null;
+  let nextTimer = null;
+  let toastTimer = null;
+  let dragState = null;
+
+  function addStars(n = 1) {
+    stars += n;
+    starCountEl.textContent = stars;
+    if (window.KidsCommon) {
+      window.KidsCommon.addStars(n);
+    }
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+  }
+
+  function clearTimers() {
+    if (nextTimer) {
+      clearTimeout(nextTimer);
+      nextTimer = null;
+    }
+  }
+
+  function removeAllGhosts() {
+    document.querySelectorAll('.drag-ghost').forEach(g => g.remove());
+    document.querySelectorAll('.sign-card').forEach(el => {
+      el.style.opacity = '';
+    });
+  }
+
+  function cleanupDrag() {
+    window.removeEventListener('pointermove', handlePointerMove);
+    window.removeEventListener('pointerup', handlePointerUp);
+    window.removeEventListener('pointercancel', handlePointerUp);
+    if (dragState && dragState.sourceEl) {
+      try {
+        if (dragState.sourceEl.hasPointerCapture(dragState.pointerId)) {
+          dragState.sourceEl.releasePointerCapture(dragState.pointerId);
+        }
+      } catch (_) {}
+      dragState.sourceEl.removeEventListener('lostpointercapture', handleLostCapture);
+    }
+    dragState = null;
+    signSlot.classList.remove('drag-over');
+    removeAllGhosts();
+  }
+
+  function handleLostCapture(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    cleanupDrag();
+  }
+
+  window.addEventListener('blur', cleanupDrag);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cleanupDrag();
+  });
+
+  function generateQuestion() {
+    const maxN = numOnlyMode ? 20 : 8;
+    const roll = Math.random();
+    let desiredType;
+    if (roll < 0.36) desiredType = 'gt';
+    else if (roll < 0.72) desiredType = 'lt';
+    else desiredType = 'eq';
+
+    if (currentQ && currentQ.answerId === desiredType && Math.random() < 0.5) {
+      desiredType = desiredType === 'gt' ? 'lt' : (desiredType === 'lt' ? 'eq' : 'gt');
+    }
+
+    let left, right;
+    if (desiredType === 'eq') {
+      left = 1 + Math.floor(Math.random() * maxN);
+      right = left;
+    } else if (desiredType === 'gt') {
+      left = 2 + Math.floor(Math.random() * (maxN - 1));
+      right = 1 + Math.floor(Math.random() * (left - 1));
+    } else {
+      right = 2 + Math.floor(Math.random() * (maxN - 1));
+      left = 1 + Math.floor(Math.random() * (right - 1));
+    }
+
+    const icon = ITEM_ICONS[Math.floor(Math.random() * ITEM_ICONS.length)];
+    return { left, right, answerId: desiredType, icon };
+  }
+
+  function startQuestion(shouldSpeak = true) {
+    clearTimers();
+    cleanupDrag();
+    stopConfetti();
+    winModal.classList.remove('open');
+
+    if (stepIndex >= 5) stepIndex = 0;
+    locked = false;
+    hintSignId = null;
+    currentQ = generateQuestion();
+
+    progressText.textContent = `第 ${stepIndex + 1} / 5 题`;
+
+    leftCard.classList.remove('bigger', 'equal-ok');
+    rightCard.classList.remove('bigger', 'equal-ok');
+    signSlot.className = 'sign-slot';
+    signSlot.textContent = '?';
+
+    leftNumEl.textContent = currentQ.left;
+    rightNumEl.textContent = currentQ.right;
+
+    if (numOnlyMode) {
+      leftItemsEl.classList.add('hidden');
+      rightItemsEl.classList.add('hidden');
+    } else {
+      leftItemsEl.classList.remove('hidden');
+      rightItemsEl.classList.remove('hidden');
+      // 拆成独立 span，保证 flex-wrap 自动折行不溢出卡片
+      leftItemsEl.innerHTML = Array.from({ length: currentQ.left }, () => `<span>${currentQ.icon}</span>`).join('');
+      rightItemsEl.innerHTML = Array.from({ length: currentQ.right }, () => `<span>${currentQ.icon}</span>`).join('');
+    }
+
+    renderSymbolCards();
+
+    if (shouldSpeak) {
+      speakCN(`${currentQ.left}和${currentQ.right}，中间填什么号呢`);
+    }
+  }
+
+  function renderSymbolCards() {
+    removeAllGhosts();
+    symbolsPanel.innerHTML = '';
+
+    SIGNS.forEach(s => {
+      const card = document.createElement('div');
+      card.className = `sign-card ${hintSignId === s.id ? 'hint-glow' : ''}`;
+      card.innerHTML = `
+        ${s.svg}
+        <span class="sign-label">${s.name}</span>
+      `;
+      card.addEventListener('pointerdown', (e) => onSignPointerDown(e, card, s));
+      symbolsPanel.appendChild(card);
+    });
+  }
+
+  function trySubmitSign(sign) {
+    if (locked || !currentQ) return;
+
+    if (sign.id === currentQ.answerId) {
+      locked = true;
+      hintSignId = null;
+      renderSymbolCards();
+
+      signSlot.classList.add('correct');
+      signSlot.innerHTML = sign.svg;
+
+      if (currentQ.answerId === 'gt') {
+        leftCard.classList.add('bigger');
+      } else if (currentQ.answerId === 'lt') {
+        rightCard.classList.add('bigger');
+      } else {
+        leftCard.classList.add('equal-ok');
+        rightCard.classList.add('equal-ok');
+      }
+
+      addStars(1);
+      stepIndex++;
+      SFX.match();
+
+      let msg, voice;
+      if (currentQ.answerId === 'gt') {
+        msg = `对啦！${currentQ.left} > ${currentQ.right}（大嘴朝向 ${currentQ.left}）⭐`;
+        voice = `对啦，${currentQ.left}大于${currentQ.right}，大嘴朝向${currentQ.left}`;
+      } else if (currentQ.answerId === 'lt') {
+        msg = `对啦！${currentQ.left} < ${currentQ.right}（大嘴朝向 ${currentQ.right}）⭐`;
+        voice = `对啦，${currentQ.left}小于${currentQ.right}，大嘴朝向${currentQ.right}`;
+      } else {
+        msg = `对啦！${currentQ.left} = ${currentQ.right}（两边一样多）⭐`;
+        voice = `对啦，${currentQ.left}等于${currentQ.right}，两边一样多`;
+      }
+
+      showToast(msg);
+      speakCN(voice);
+
+      if (stepIndex >= 5) {
+        progressText.textContent = '完成 5 / 5 ✓';
+        SFX.win();
+        startConfetti();
+        nextTimer = setTimeout(() => {
+          winModal.classList.add('open');
+        }, 1200);
+      } else {
+        nextTimer = setTimeout(() => startQuestion(true), 1900);
+      }
+    } else {
+      SFX.wrong();
+      signSlot.classList.add('wrong');
+      setTimeout(() => signSlot.classList.remove('wrong'), 420);
+
+      let tipMsg, tipVoice;
+      if (currentQ.answerId === 'eq') {
+        tipMsg = `${currentQ.left} 和 ${currentQ.right} 一样多，要用等于号哦！`;
+        tipVoice = `两边一样多，要用等于号`;
+      } else if (sign.id === 'eq') {
+        const bigger = Math.max(currentQ.left, currentQ.right);
+        tipMsg = `两边不一样多哦，鳄鱼大嘴要吃更大的 ${bigger}！`;
+        tipVoice = `两边不一样多哦，大嘴要吃更大的${bigger}`;
+      } else {
+        const bigger = Math.max(currentQ.left, currentQ.right);
+        const sideText = currentQ.left > currentQ.right ? '左边' : '右边';
+        tipMsg = `不对哦，${sideText}的 ${bigger} 更大，大嘴要朝向 ${sideText}！`;
+        tipVoice = `再想想，${sideText}的${bigger}更大，大嘴要朝向${bigger}`;
+      }
+
+      showToast(tipMsg);
+      speakCN(tipVoice);
+    }
+  }
+
+  function onSignPointerDown(e, card, sign) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (locked || dragState) return;
+
+    e.preventDefault();
+    ensureAudio();
+    removeAllGhosts();
+
+    const rect = card.getBoundingClientRect();
+    dragState = {
+      sign,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      rect,
+      dragging: false,
+      ghost: null,
+      sourceEl: card
+    };
+
+    try { card.setPointerCapture(e.pointerId); } catch (_) {}
+    card.addEventListener('lostpointercapture', handleLostCapture);
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+  }
+
+  function isOverSlot(cloneRect, pointerX, pointerY) {
+    const r = signSlot.getBoundingClientRect();
+    const cx = cloneRect.left + cloneRect.width / 2;
+    const cy = cloneRect.top + cloneRect.height / 2;
+    const pad = 24;
+    return (
+      (cx >= r.left - pad && cx <= r.right + pad && cy >= r.top - pad && cy <= r.bottom + pad) ||
+      (pointerX >= r.left - pad && pointerX <= r.right + pad && pointerY >= r.top - pad && pointerY <= r.bottom + pad)
+    );
+  }
+
+  function handlePointerMove(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+
+    if (!dragState.dragging && Math.hypot(dx, dy) > 10) {
+      dragState.dragging = true;
+      SFX.pick();
+
+      removeAllGhosts();
+      const ghost = dragState.sourceEl.cloneNode(true);
+      ghost.classList.remove('hint-glow');
+      ghost.classList.add('drag-ghost');
+      ghost.style.width = `${dragState.rect.width}px`;
+      ghost.style.height = `${dragState.rect.height}px`;
+      document.body.appendChild(ghost);
+      dragState.ghost = ghost;
+      dragState.sourceEl.style.opacity = '0.25';
+    }
+
+    if (dragState.dragging && dragState.ghost) {
+      e.preventDefault();
+      const x = e.clientX - dragState.offsetX;
+      const y = e.clientY - dragState.offsetY;
+      dragState.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.06)`;
+      signSlot.classList.toggle('drag-over', isOverSlot(dragState.ghost.getBoundingClientRect(), e.clientX, e.clientY));
+    }
+  }
+
+  function handlePointerUp(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const { sign, dragging, ghost, sourceEl } = dragState;
+    const ghostRect = ghost ? ghost.getBoundingClientRect() : null;
+
+    if (e.type === 'pointerup' && dragging && ghost && ghostRect) {
+      if (isOverSlot(ghostRect, e.clientX, e.clientY)) {
+        cleanupDrag();
+        trySubmitSign(sign);
+        return;
+      }
+
+      const originRect = sourceEl.getBoundingClientRect();
+      const cloneRef = ghost;
+      const srcRef = sourceEl;
+      dragState.ghost = null;
+      cleanupDrag();
+      srcRef.style.opacity = '0.25';
+      document.body.appendChild(cloneRef);
+      cloneRef.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+      requestAnimationFrame(() => {
+        cloneRef.style.transform = `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(1)`;
+        cloneRef.style.opacity = '0.85';
+      });
+      setTimeout(() => {
+        cloneRef.remove();
+        srcRef.style.opacity = '';
+      }, 180);
+    } else if (e.type === 'pointerup') {
+      cleanupDrag();
+      trySubmitSign(sign);
+    } else {
+      cleanupDrag();
+    }
+  }
+
+  modeBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    numOnlyMode = !numOnlyMode;
+    stepIndex = 0;
+    modeBtn.textContent = numOnlyMode ? '🔢 数字' : '🍎 看图';
+    showToast(numOnlyMode ? '已切换到 1~20 纯数字比大小' : '已切换到 1~8 看图比大小');
+    startQuestion(true);
+  });
+
+  hintBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    if (locked || !currentQ) return;
+    hintSignId = currentQ.answerId;
+    renderSymbolCards();
+    const rightSign = SIGNS.find(s => s.id === currentQ.answerId);
+    if (currentQ.answerId === 'eq') {
+      showToast(`小提示：两边一样大，选绿色发光的【${rightSign.name}】！`);
+      speakCN('两边一样多，选等于号');
+    } else {
+      const bigger = Math.max(currentQ.left, currentQ.right);
+      showToast(`小提示：${bigger} 更大，选绿色发光的【${rightSign.name}】！`);
+      speakCN(`${bigger}更大，大嘴朝向${bigger}，选${rightSign.name}`);
+    }
+  });
+
+  skipBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    startQuestion(true);
+  });
+
+  nextRoundBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    stepIndex = 0;
+    startQuestion(true);
+  });
+
+  guideTip.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    speakCN('鳄鱼大嘴永远吃掉更大的数，一样多用等于号');
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊 声音' : '🔇 静音';
+    soundBtn.classList.toggle('on', soundEnabled);
+    if (!soundEnabled && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    } else if (soundEnabled) {
+      SFX.pick();
+    }
+  });
+
+  fullBtn.addEventListener('click', () => {
+    SFX.pick();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    fullBtn.textContent = document.fullscreenElement ? '⛶ 退出' : '⛶ 全屏';
+  });
+
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const ctx = confettiCanvas.getContext('2d');
+  let particles = [];
+  let confettiAnimId = null;
+
+  function resizeCanvas() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function startConfetti() {
+    const colors = ['#2ECC71', '#FF9F43', '#FECA57', '#54A0FF', '#FF6B6B'];
+    particles = Array.from({ length: 110 }, () => ({
+      x: Math.random() * confettiCanvas.width,
+      y: Math.random() * -confettiCanvas.height,
+      w: 9 + Math.random() * 8,
+      h: 6 + Math.random() * 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vy: 2.5 + Math.random() * 4,
+      vx: (Math.random() - 0.5) * 3,
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.2
+    }));
+    loopConfetti();
+  }
+
+  function loopConfetti() {
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vRot;
+      if (p.y > confettiCanvas.height + 20) {
+        p.y = -20;
+        p.x = Math.random() * confettiCanvas.width;
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    confettiAnimId = requestAnimationFrame(loopConfetti);
+  }
+
+  function stopConfetti() {
+    if (confettiAnimId) {
+      cancelAnimationFrame(confettiAnimId);
+      confettiAnimId = null;
+    }
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  }
+
+  startQuestion(false);
+})();
+</script>
+<script src="../../common/common.js"></script>
+</body>
+</html>

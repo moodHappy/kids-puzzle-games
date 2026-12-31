@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>欢喜迎元旦</title>
+  <meta name="game-icon" content="🎆" />
+  <meta name="game-desc" content="跨年倒数放烟花与装扮" />
+  <meta name="game-date" content="2026-12-31T08:46:00+08:00" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    body {
+      padding: 10px;
+      height: 100vh;
+      height: 100dvh;
+      background: #F5F0E1;
+      color: #5A4E3C;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    #fireworksCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 490;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 960px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.92);
+      border: 4px solid #E6DEC8;
+      border-radius: 28px;
+      box-shadow: 0 14px 36px rgba(90, 78, 60, 0.14);
+      overflow: hidden;
+    }
+
+    /* 顶部栏：左侧预留给 common.js 插入 🏠 返回按钮 */
+    header.top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      padding: 9px 12px;
+      background: #FFFFFF;
+      border-bottom: 2px solid #EDE6D4;
+      flex-shrink: 0;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .title-area h1 {
+      margin: 0;
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: #5A4E3C;
+      white-space: nowrap;
+    }
+
+    .star-badge {
+      background: #FFFBEB;
+      border: 2px solid #FBBF24;
+      color: #E58E26;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-left: auto;
+    }
+
+    button.btn {
+      border: none;
+      border-radius: 13px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #E6DEC8;
+      color: #5A4E3C;
+      box-shadow: 0 3px 0 #CFC3A6;
+      transition: transform 0.1s, box-shadow 0.1s;
+      font-family: inherit;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    button.btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #CFC3A6;
+    }
+
+    .btn-primary {
+      background: #FF9F43 !important;
+      color: #FFF !important;
+      box-shadow: 0 3px 0 #D97D25 !important;
+    }
+    .btn-primary:active {
+      box-shadow: 0 1px 0 #D97D25 !important;
+    }
+
+    .btn-sound.on {
+      background: #2ECC71;
+      color: #FFF;
+      box-shadow: 0 3px 0 #23A359;
+    }
+
+    /* 主游戏舞台 */
+    .game-body {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* ===== 模式1：跨年倒数放烟花 ===== */
+    .countdown-mode {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cd-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #FAF6EB;
+      border: 2px solid #EDE6D4;
+      border-radius: 18px;
+      padding: 7px 12px;
+      flex-shrink: 0;
+    }
+
+    .cd-tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .cd-tab {
+      border: 2px solid #E6DEC8;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      background: #FFFFFF;
+      color: #5A4E3C;
+      cursor: pointer;
+      touch-action: manipulation;
+      font-family: inherit;
+    }
+
+    .cd-tab.active {
+      background: #FF6B6B;
+      border-color: #C0392B;
+      color: #FFFFFF;
+    }
+
+    .next-target-pill {
+      font-size: clamp(14px, 3.6vw, 17px);
+      font-weight: 900;
+      color: #D97D25;
+      background: #FFF3E0;
+      border: 2px solid #FFE0B2;
+      padding: 4px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .sky-stage {
+      flex: 1;
+      min-height: 180px;
+      background: radial-gradient(circle at 50% 25%, #2D3E6E 0%, #1B264B 65%, #121A36 100%);
+      border: 4px solid #F59E0B;
+      border-radius: 26px;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .year-banner {
+      font-size: clamp(20px, 5.5vw, 34px);
+      font-weight: 900;
+      color: rgba(253, 224, 71, 0.25);
+      letter-spacing: 4px;
+      text-align: center;
+      transition: color 0.4s, transform 0.4s, text-shadow 0.4s;
+      pointer-events: none;
+    }
+
+    .year-banner.lit {
+      color: #FDE047;
+      text-shadow: 0 0 18px rgba(253, 224, 71, 0.85), 0 0 36px rgba(255, 107, 107, 0.7);
+      transform: scale(1.08);
+    }
+
+    .lanterns-grid {
+      width: 100%;
+      max-width: 700px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(10px, 3vw, 22px);
+    }
+
+    .lanterns-grid.ten {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: clamp(8px, 2vw, 16px);
+      justify-items: center;
+    }
+
+    .lantern-btn {
+      width: clamp(64px, 18vw, 96px);
+      height: clamp(78px, 20vw, 112px);
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      animation: swayLantern 3s ease-in-out infinite;
+      transition: transform 0.16s, opacity 0.25s;
+    }
+
+    .lanterns-grid.ten .lantern-btn {
+      width: clamp(52px, 15vw, 84px);
+      height: clamp(66px, 17vw, 98px);
+    }
+
+    .lantern-btn:nth-child(even) {
+      animation-delay: -1.4s;
+    }
+
+    .lantern-btn:active {
+      transform: scale(0.9);
+    }
+
+    .lantern-btn * {
+      pointer-events: none;
+    }
+
+    .lantern-cap {
+      width: 36%;
+      height: 8px;
+      background: #FECA57;
+      border-radius: 4px 4px 0 0;
+      border: 2px solid #B45309;
+    }
+
+    .lantern-body {
+      width: 92%;
+      flex: 1;
+      border-radius: 46%;
+      border: 3px solid #FDE047;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(24px, 6.5vw, 38px);
+      font-weight: 900;
+      color: #FFFFFF;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 0 16px rgba(255, 159, 67, 0.45), inset 0 6px 10px rgba(255, 255, 255, 0.28);
+    }
+
+    .lantern-tassel {
+      width: 8px;
+      height: 14px;
+      background: #FECA57;
+      border-radius: 0 0 4px 4px;
+    }
+
+    .lantern-btn.hint-glow .lantern-body {
+      box-shadow: 0 0 0 4px #2ECC71, 0 0 24px #2ECC71;
+    }
+
+    .lantern-btn.wrong {
+      animation: shake 0.38s !important;
+    }
+
+    .lantern-btn.popped {
+      animation: none;
+      opacity: 0.25;
+      transform: scale(0.84);
+      pointer-events: none;
+    }
+
+    .lantern-btn.popped .lantern-body {
+      background: rgba(255, 255, 255, 0.15) !important;
+      border-color: rgba(255, 255, 255, 0.35);
+      box-shadow: none;
+    }
+
+    /* ===== 模式2：布置元旦派对 ===== */
+    .party-mode {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .party-tip {
+      align-self: center;
+      background: #FFF3E0;
+      border: 2px solid #FFE0B2;
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: clamp(14px, 3.6vw, 18px);
+      font-weight: 800;
+      color: #8A5A1E;
+      text-align: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .party-stage {
+      flex: 1;
+      min-height: 160px;
+      background: linear-gradient(180deg, #FFF5EB 0%, #FFEBD6 100%);
+      border: 3px solid #FAD7B8;
+      border-radius: 26px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: 10px;
+      touch-action: none;
+    }
+
+    .party-arch {
+      background: #FF6B6B;
+      color: #FFF;
+      font-size: clamp(16px, 4.2vw, 22px);
+      font-weight: 900;
+      padding: 6px 20px;
+      border-radius: 999px;
+      border: 3px solid #FDE047;
+      box-shadow: 0 5px 12px rgba(255, 107, 107, 0.25);
+    }
+
+    .party-slots {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-evenly;
+      align-items: center;
+      gap: clamp(10px, 2.8vw, 18px);
+    }
+
+    .party-slot {
+      width: clamp(72px, 20vw, 114px);
+      height: clamp(72px, 20vw, 114px);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(38px, 10vw, 62px);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.18s, border-color 0.18s, background 0.18s;
+    }
+
+    .party-slot * {
+      pointer-events: none;
+    }
+
+    .party-slot.empty {
+      background: rgba(255, 255, 255, 0.8);
+      border: 3.5px dashed #FF9F43;
+    }
+
+    .party-slot.empty .slot-emoji {
+      filter: brightness(0) opacity(0.22);
+    }
+
+    .party-slot.empty.drag-over {
+      transform: scale(1.1);
+      background: #FFEED6;
+      border-style: solid;
+    }
+
+    .party-slot.empty.hint-glow {
+      border-color: #2ECC71;
+      border-style: solid;
+      background: #EAFAF1;
+      animation: pulseCard 0.8s infinite ease-in-out;
+    }
+
+    .party-slot.wrong {
+      border-color: #FF6B6B !important;
+      border-style: solid !important;
+      background: #FFECEC !important;
+      animation: shake 0.38s;
+    }
+
+    .party-slot.filled {
+      background: #FFFFFF;
+      border: 3.5px solid #2ECC71;
+      box-shadow: 0 8px 18px rgba(46, 204, 113, 0.22);
+      animation: popIn 0.32s ease-out;
+      cursor: default;
+    }
+
+    .party-tray {
+      background: #FAF6EB;
+      border: 3px dashed #DFD3B8;
+      border-radius: 24px;
+      padding: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: clamp(6px, 2vw, 14px);
+      flex-shrink: 0;
+      touch-action: none;
+    }
+
+    .party-card {
+      flex: 1;
+      min-width: 0;
+      max-width: 88px;
+      height: clamp(66px, 14vh, 88px);
+      background: #FFFFFF;
+      border: 3px solid #E6DEC8;
+      border-radius: 18px;
+      box-shadow: 0 4px 0 #DFD3B8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px 2px;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.14s, border-color 0.14s, opacity 0.18s;
+    }
+
+    .party-card:active {
+      cursor: grabbing;
+    }
+
+    .party-card * {
+      pointer-events: none;
+    }
+
+    .party-card .emoji {
+      font-size: clamp(28px, 7.5vw, 40px);
+      line-height: 1;
+    }
+
+    .party-card .name {
+      font-size: clamp(10.5px, 2.7vw, 13px);
+      font-weight: 800;
+      color: #5A4E3C;
+      white-space: nowrap;
+    }
+
+    .party-card.selected {
+      transform: translateY(-3px) scale(1.07);
+      border-color: #FF9F43;
+      background: #FFF9EE;
+      box-shadow: 0 0 0 3.5px rgba(255, 159, 67, 0.35);
+    }
+
+    .party-card.hint-glow {
+      border-color: #2ECC71;
+      background: #EAFAF1;
+      box-shadow: 0 0 14px rgba(46, 204, 113, 0.72);
+    }
+
+    .party-card.used {
+      opacity: 0.2;
+      pointer-events: none;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      margin: 0;
+      z-index: 1000;
+      pointer-events: none;
+      transition: none !important;
+      border-color: #FF9F43 !important;
+      box-shadow: 0 18px 34px rgba(90, 78, 60, 0.28) !important;
+    }
+
+    .feedback-toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #FFFFFF;
+      border: 3px solid #FF9F43;
+      color: #5A4E3C;
+      padding: 9px 22px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      box-shadow: 0 8px 20px rgba(90, 78, 60, 0.22);
+      z-index: 200;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .feedback-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .win-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(90, 78, 60, 0.42);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+      padding: 20px;
+    }
+
+    .win-modal.open {
+      display: flex;
+    }
+
+    .win-card {
+      background: #FFFFFF;
+      border: 5px solid #FF9F43;
+      border-radius: 32px;
+      padding: 24px;
+      max-width: 390px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(90, 78, 60, 0.28);
+      animation: popIn 0.4s ease;
+    }
+
+    .win-stars { font-size: 3rem; margin-bottom: 6px; }
+    .win-card h2 { margin: 0 0 8px; color: #5A4E3C; font-size: 1.45rem; }
+    .win-card p { margin: 0 0 18px; color: #8C7B65; font-size: 0.98rem; font-weight: 600; }
+
+    .win-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .win-actions .btn {
+      font-size: 1rem;
+      padding: 11px 22px;
+      border-radius: 16px;
+    }
+
+    @keyframes swayLantern {
+      0%, 100% { transform: rotate(-3deg); }
+      50% { transform: rotate(3deg); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); }
+      60% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes pulseCard {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px); }
+      75% { transform: translateX(7px); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 740px) {
+      body { padding: 8px; }
+      header.top-bar { padding: 8px 10px; gap: 6px; }
+      .title-area h1 { font-size: 0.98rem; }
+      .controls { margin-left: 0; width: 100%; justify-content: space-between; gap: 4px; }
+      button.btn { padding: 6px 8px; font-size: 0.74rem; border-radius: 12px; }
+      .game-body { padding: 8px; gap: 8px; }
+      .party-tray { padding: 8px; gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="fireworksCanvas"></canvas>
+
+<div class="app-shell" id="appShell">
+  <header class="top-bar">
+    <div class="title-area">
+      <h1>🎆 欢喜迎元旦</h1>
+      <span class="star-badge">⭐ <span id="starCount">0</span></span>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary" id="modeBtn">🎆 跨年倒数</button>
+      <button class="btn" id="hintBtn">💡 提示</button>
+      <button class="btn" id="resetBtn">🔄 重玩</button>
+      <button class="btn btn-sound on" id="soundBtn">🔊 声音</button>
+      <button class="btn" id="fullBtn">⛶ 全屏</button>
+    </div>
+  </header>
+
+  <div class="game-body">
+    <!-- 模式1：跨年倒数放烟花 -->
+    <div class="countdown-mode" id="countdownMode">
+      <div class="cd-subbar">
+        <div class="cd-tabs" id="cdTabs">
+          <button type="button" class="cd-tab active" data-max="5">5→1倒数</button>
+          <button type="button" class="cd-tab" data-max="10">10→1倒数</button>
+        </div>
+        <div class="next-target-pill" id="nextTargetPill">🔊 下一个点：5</div>
+      </div>
+
+      <div class="sky-stage">
+        <div class="year-banner" id="yearBanner">🎆 2027 元旦快乐 🎆</div>
+        <div class="lanterns-grid" id="lanternsGrid"></div>
+      </div>
+    </div>
+
+    <!-- 模式2：布置元旦派对 -->
+    <div class="party-mode hidden" id="partyMode">
+      <div class="party-tip" id="partyTip">🔊 把元旦装饰品拖到相同的影子里，布置新年派对吧！</div>
+      <div class="party-stage">
+        <div class="party-arch">🎊 2027 新年快乐 🎊</div>
+        <div class="party-slots" id="partySlots"></div>
+      </div>
+      <div class="party-tray" id="partyTray"></div>
+    </div>
+  </div>
+</div>
+
+<div class="feedback-toast" id="toast"></div>
+
+<div class="win-modal" id="winModal">
+  <div class="win-card">
+    <div class="win-stars">🎆🏮🎉</div>
+    <h2 id="winTitle">2027 元旦快乐！</h2>
+    <p id="winDesc">跨年倒数成功，祝宝宝新的一年开心聪明、健康成长！</p>
+    <div class="win-actions">
+      <button class="btn btn-primary" id="nextRoundBtn">🔄 再玩一次</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const LANTERN_COLORS = [
+    'linear-gradient(160deg, #FF7675, #D63031)',
+    'linear-gradient(160deg, #FF9F43, #E67E22)',
+    'linear-gradient(160deg, #FECA57, #F39C12)',
+    'linear-gradient(160deg, #2ECC71, #27AE60)',
+    'linear-gradient(160deg, #54A0FF, #2E86DE)',
+    'linear-gradient(160deg, #A29BFE, #6C5CE7)'
+  ];
+
+  const CN_NUMS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+
+  const PARTY_ITEMS = [
+    { id: 'lantern',  emoji: '🏮', name: '红灯笼' },
+    { id: 'calendar', emoji: '📅', name: '新日历' },
+    { id: 'balloon',  emoji: '🎈', name: '喜气球' },
+    { id: 'firework', emoji: '🎆', name: '大烟花' },
+    { id: 'gift',     emoji: '🎁', name: '新礼物' },
+    { id: 'cake',     emoji: '🎂', name: '迎新蛋糕' },
+    { id: 'crown',    emoji: '👑', name: '小皇冠' },
+    { id: 'confetti', emoji: '🎊', name: '彩带球' }
+  ];
+
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.14) {
+    if (!soundEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+  }
+
+  const SFX = {
+    pick()  { playTone(560, 0.07, 'sine', 0, 0.12); },
+    pop(step) {
+      const f = 440 + step * 55;
+      playTone(f, 0.1, 'triangle', 0, 0.16);
+      playTone(f * 1.5, 0.12, 'sine', 0.05, 0.12);
+    },
+    wrong() { playTone(240, 0.12, 'triangle', 0, 0.12); playTone(190, 0.16, 'triangle', 0.1, 0.1); },
+    newYear() {
+      // 欢快的迎新年小曲片段
+      const notes = [
+        [523.25, 0.00, 0.14], [523.25, 0.16, 0.14], [659.25, 0.32, 0.22],
+        [783.99, 0.56, 0.16], [659.25, 0.74, 0.16], [1046.5, 0.92, 0.42]
+      ];
+      notes.forEach(([f, d, dur]) => playTone(f, dur, 'triangle', d, 0.16));
+    }
+  };
+
+  let cachedZhVoice = null;
+  function findChineseVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return null;
+    const cnVoice = voices.find(v =>
+      /zh[-_]?cn/i.test(v.lang) ||
+      /普通话|中国大陆|huihui|yaoyao|kangkang|xiaoxiao|yunxi|ting-ting|google\s*普通话/i.test(v.name)
+    );
+    if (cnVoice) return cnVoice;
+    return voices.find(v =>
+      /^zh/i.test(v.lang) ||
+      /cmn/i.test(v.lang) ||
+      /chinese|中文|国语|國語/i.test(v.name)
+    ) || null;
+  }
+
+  if ('speechSynthesis' in window) {
+    cachedZhVoice = findChineseVoice();
+    window.speechSynthesis.onvoiceschanged = () => {
+      cachedZhVoice = findChineseVoice();
+    };
+  }
+
+  function speakCN(chineseText) {
+    if (!soundEnabled || !('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!cachedZhVoice && voices.length > 0) cachedZhVoice = findChineseVoice();
+    if (voices.length > 0 && !cachedZhVoice) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(chineseText);
+      if (cachedZhVoice) {
+        u.voice = cachedZhVoice;
+        u.lang = cachedZhVoice.lang || 'zh-CN';
+      } else {
+        u.lang = 'zh-CN';
+      }
+      u.rate = 0.98;
+      u.pitch = 1.15;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  const starCountEl = document.getElementById('starCount');
+  const modeBtn = document.getElementById('modeBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const fullBtn = document.getElementById('fullBtn');
+
+  const countdownModeEl = document.getElementById('countdownMode');
+  const cdTabs = document.getElementById('cdTabs');
+  const nextTargetPill = document.getElementById('nextTargetPill');
+  const yearBanner = document.getElementById('yearBanner');
+  const lanternsGrid = document.getElementById('lanternsGrid');
+
+  const partyModeEl = document.getElementById('partyMode');
+  const partyTip = document.getElementById('partyTip');
+  const partySlotsEl = document.getElementById('partySlots');
+  const partyTrayEl = document.getElementById('partyTray');
+
+  const toastEl = document.getElementById('toast');
+  const winModal = document.getElementById('winModal');
+  const winTitleEl = document.getElementById('winTitle');
+  const winDescEl = document.getElementById('winDesc');
+  const nextRoundBtn = document.getElementById('nextRoundBtn');
+
+  let stars = 0;
+  let mode = 'countdown'; // 'countdown' | 'party'
+  let toastTimer = null;
+  let pendingTimer = null;
+  let dragState = null;
+
+  // 倒数模式状态
+  let cdMax = 5;
+  let cdNext = 5;
+  let cdItems = [];
+  let cdHintNum = null;
+  let cdLocked = false;
+
+  // 派对模式状态
+  let partyTargets = [];
+  let partyTray = [];
+  let selectedPartyId = null;
+  let partyHintId = null;
+  let partyLocked = false;
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function addStars(n = 1) {
+    stars += n;
+    starCountEl.textContent = stars;
+    if (window.KidsCommon) {
+      window.KidsCommon.addStars(n);
+    }
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+  }
+
+  function removeAllGhosts() {
+    document.querySelectorAll('.drag-ghost').forEach(g => g.remove());
+    document.querySelectorAll('.party-card').forEach(el => {
+      el.style.opacity = '';
+    });
+  }
+
+  function clearDropHighlights() {
+    partySlotsEl.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  }
+
+  function cleanupDrag() {
+    window.removeEventListener('pointermove', handlePointerMove);
+    window.removeEventListener('pointerup', handlePointerUp);
+    window.removeEventListener('pointercancel', handlePointerUp);
+    if (dragState && dragState.sourceEl) {
+      try {
+        if (dragState.sourceEl.hasPointerCapture(dragState.pointerId)) {
+          dragState.sourceEl.releasePointerCapture(dragState.pointerId);
+        }
+      } catch (_) {}
+      dragState.sourceEl.removeEventListener('lostpointercapture', handleLostCapture);
+    }
+    dragState = null;
+    clearDropHighlights();
+    removeAllGhosts();
+  }
+
+  function handleLostCapture(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    cleanupDrag();
+  }
+
+  window.addEventListener('blur', cleanupDrag);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cleanupDrag();
+  });
+
+  function switchMode() {
+    clearTimeout(pendingTimer);
+    cleanupDrag();
+    stopFireworks();
+    winModal.classList.remove('open');
+
+    mode = mode === 'countdown' ? 'party' : 'countdown';
+    modeBtn.textContent = mode === 'countdown' ? '🎆 跨年倒数' : '🎊 布置派对';
+    countdownModeEl.classList.toggle('hidden', mode !== 'countdown');
+    partyModeEl.classList.toggle('hidden', mode !== 'party');
+
+    if (mode === 'countdown') startCountdownRound(true);
+    else startPartyRound(true);
+  }
+
+  // ===== 模式1：跨年倒数放烟花 =====
+  function startCountdownRound(shouldSpeak = true) {
+    clearTimeout(pendingTimer);
+    stopFireworks();
+    winModal.classList.remove('open');
+
+    cdLocked = false;
+    cdNext = cdMax;
+    cdHintNum = null;
+    yearBanner.classList.remove('lit');
+
+    const nums = Array.from({ length: cdMax }, (_, i) => i + 1);
+    cdItems = shuffle(nums).map((num, idx) => ({
+      num,
+      bg: LANTERN_COLORS[idx % LANTERN_COLORS.length],
+      popped: false
+    }));
+
+    renderCountdown();
+    if (shouldSpeak) {
+      speakCN(`元旦倒数开始，先找数字${CN_NUMS[cdMax]}`);
+    }
+  }
+
+  function renderCountdown() {
+    nextTargetPill.textContent = cdLocked ? '🎆 2027 元旦快乐！' : `🔊 下一个点：${cdNext}`;
+    lanternsGrid.className = `lanterns-grid ${cdMax === 10 ? 'ten' : ''}`;
+    lanternsGrid.innerHTML = '';
+
+    cdItems.forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `lantern-btn ${item.popped ? 'popped' : ''} ${!item.popped && cdHintNum === item.num ? 'hint-glow' : ''}`;
+      btn.innerHTML = `
+        <span class="lantern-cap"></span>
+        <span class="lantern-body" style="background:${item.bg};">${item.popped ? '🎆' : item.num}</span>
+        <span class="lantern-tassel"></span>
+      `;
+      if (!item.popped) {
+        btn.addEventListener('click', () => onLanternClick(item, btn));
+      }
+      lanternsGrid.appendChild(btn);
+    });
+  }
+
+  function onLanternClick(item, btnEl) {
+    ensureAudio();
+    if (cdLocked || item.popped) return;
+
+    if (item.num === cdNext) {
+      item.popped = true;
+      cdHintNum = null;
+      const doneSteps = cdMax - cdNext + 1;
+      const rect = btnEl.getBoundingClientRect();
+      spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 26);
+
+      if (cdNext === 1) {
+        cdLocked = true;
+        addStars(1);
+        yearBanner.classList.add('lit');
+        renderCountdown();
+        SFX.newYear();
+        launchFireworksShow();
+        showToast('🎆 2027 元旦快乐！新年大烟花绽放啦！');
+        speakCN('一！元旦快乐，新年快乐！');
+        winTitleEl.textContent = '2027 元旦快乐！';
+        winDescEl.textContent = '跨年倒数成功，祝宝宝新的一年健康快乐、越来越聪明！';
+        pendingTimer = setTimeout(() => winModal.classList.add('open'), 1400);
+      } else {
+        SFX.pop(doneSteps);
+        speakCN(CN_NUMS[cdNext]);
+        cdNext--;
+        renderCountdown();
+      }
+    } else {
+      SFX.wrong();
+      btnEl.classList.add('wrong');
+      setTimeout(() => btnEl.classList.remove('wrong'), 400);
+      showToast(`先找数字 ${cdNext} 哦，现在点的是 ${item.num}~`);
+      speakCN(`先找数字${CN_NUMS[cdNext]}`);
+    }
+  }
+
+  // ===== 模式2：布置元旦派对 =====
+  function startPartyRound(shouldSpeak = true) {
+    clearTimeout(pendingTimer);
+    cleanupDrag();
+    stopFireworks();
+    winModal.classList.remove('open');
+
+    partyLocked = false;
+    selectedPartyId = null;
+    partyHintId = null;
+
+    const chosen = shuffle(PARTY_ITEMS).slice(0, 5);
+    partyTargets = chosen.map(item => ({ item, filled: false }));
+    partyTray = shuffle(chosen).map(item => ({ ...item, used: false }));
+
+    renderParty();
+    if (shouldSpeak) {
+      speakCN('把元旦装饰品拖到相同的影子里，布置新年派对吧');
+    }
+  }
+
+  function renderParty() {
+    removeAllGhosts();
+
+    partySlotsEl.innerHTML = '';
+    partyTargets.forEach(t => {
+      const slot = document.createElement('div');
+      slot.className = `party-slot ${t.filled ? 'filled' : 'empty'} ${!t.filled && partyHintId === t.item.id ? 'hint-glow' : ''}`;
+      slot.dataset.itemId = t.item.id;
+      slot.innerHTML = `<span class="slot-emoji">${t.item.emoji}</span>`;
+      if (!t.filled) {
+        slot.addEventListener('click', () => onPartySlotClick(t));
+      }
+      partySlotsEl.appendChild(slot);
+    });
+
+    partyTrayEl.innerHTML = '';
+    partyTray.forEach(item => {
+      const card = document.createElement('div');
+      card.className = `party-card ${item.used ? 'used' : ''} ${selectedPartyId === item.id ? 'selected' : ''} ${!item.used && partyHintId === item.id ? 'hint-glow' : ''}`;
+      card.innerHTML = `<span class="emoji">${item.emoji}</span><span class="name">${item.name}</span>`;
+      if (!item.used) {
+        card.addEventListener('pointerdown', (e) => onPartyPointerDown(e, card, item));
+      }
+      partyTrayEl.appendChild(card);
+    });
+  }
+
+  function onPartySlotClick(target) {
+    ensureAudio();
+    if (partyLocked || target.filled) return;
+    if (!selectedPartyId) {
+      SFX.pick();
+      speakCN(`这里要放${target.item.name}`);
+      return;
+    }
+    const item = partyTray.find(x => x.id === selectedPartyId);
+    if (!item || item.used) return;
+    tryPlacePartyItem(item, target);
+  }
+
+  function tryPlacePartyItem(item, target) {
+    if (partyLocked || target.filled || item.used) return;
+
+    if (item.id === target.item.id) {
+      item.used = true;
+      target.filled = true;
+      selectedPartyId = null;
+      partyHintId = null;
+
+      if (partyTargets.every(t => t.filled)) {
+        partyLocked = true;
+        addStars(1);
+        renderParty();
+        SFX.newYear();
+        launchFireworksShow();
+        showToast('🎊 元旦派对布置好啦！2027 元旦快乐！');
+        speakCN('太棒了！元旦派对布置好啦，祝宝宝元旦快乐！');
+        winTitleEl.textContent = '元旦派对布置好啦！';
+        winDescEl.textContent = '到处喜气洋洋，2027 年一起开开心心出发吧！';
+        pendingTimer = setTimeout(() => winModal.classList.add('open'), 1100);
+      } else {
+        SFX.pop(3);
+        renderParty();
+        showToast(`挂好啦！${item.name} ⭐`);
+        speakCN(`挂好啦，${item.name}`);
+      }
+    } else {
+      selectedPartyId = null;
+      SFX.wrong();
+      renderParty();
+      const wrongSlot = partySlotsEl.querySelector(`.party-slot[data-item-id="${target.item.id}"]`);
+      if (wrongSlot) {
+        wrongSlot.classList.add('wrong');
+        setTimeout(() => wrongSlot.classList.remove('wrong'), 400);
+      }
+      showToast(`再看看影子形状，这是${item.name}哦~`);
+      speakCN(`不对哦，这是${item.name}`);
+    }
+  }
+
+  function onPartyPointerDown(e, card, item) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (partyLocked || item.used || dragState) return;
+
+    e.preventDefault();
+    ensureAudio();
+    removeAllGhosts();
+
+    const rect = card.getBoundingClientRect();
+    dragState = {
+      item,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      rect,
+      dragging: false,
+      ghost: null,
+      sourceEl: card
+    };
+
+    try { card.setPointerCapture(e.pointerId); } catch (_) {}
+    card.addEventListener('lostpointercapture', handleLostCapture);
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+  }
+
+  function findDropPartySlot(cloneRect, pointerX, pointerY) {
+    const slots = Array.from(partySlotsEl.querySelectorAll('.party-slot.empty'));
+    const cx = cloneRect.left + cloneRect.width / 2;
+    const cy = cloneRect.top + cloneRect.height / 2;
+    let best = null;
+    let bestDist = Infinity;
+    const pad = 20;
+
+    for (const s of slots) {
+      const r = s.getBoundingClientRect();
+      const hitCenter = cx >= r.left - pad && cx <= r.right + pad && cy >= r.top - pad && cy <= r.bottom + pad;
+      const hitPointer = pointerX >= r.left - pad && pointerX <= r.right + pad && pointerY >= r.top - pad && pointerY <= r.bottom + pad;
+      if (hitCenter || hitPointer) {
+        const dist = Math.hypot(cx - (r.left + r.width / 2), cy - (r.top + r.height / 2));
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = s;
+        }
+      }
+    }
+    return best;
+  }
+
+  function handlePointerMove(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+
+    if (!dragState.dragging && Math.hypot(dx, dy) > 10) {
+      dragState.dragging = true;
+      selectedPartyId = null;
+      SFX.pick();
+      speakCN(dragState.item.name);
+
+      removeAllGhosts();
+      const ghost = dragState.sourceEl.cloneNode(true);
+      ghost.classList.remove('selected', 'hint-glow');
+      ghost.classList.add('drag-ghost');
+      ghost.style.width = `${dragState.rect.width}px`;
+      ghost.style.height = `${dragState.rect.height}px`;
+      document.body.appendChild(ghost);
+      dragState.ghost = ghost;
+      dragState.sourceEl.style.opacity = '0.25';
+    }
+
+    if (dragState.dragging && dragState.ghost) {
+      e.preventDefault();
+      const x = e.clientX - dragState.offsetX;
+      const y = e.clientY - dragState.offsetY;
+      dragState.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.08)`;
+
+      clearDropHighlights();
+      const hovered = findDropPartySlot(dragState.ghost.getBoundingClientRect(), e.clientX, e.clientY);
+      if (hovered) hovered.classList.add('drag-over');
+    }
+  }
+
+  function handlePointerUp(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const { item, dragging, ghost, sourceEl } = dragState;
+    const ghostRect = ghost ? ghost.getBoundingClientRect() : null;
+
+    if (e.type === 'pointerup' && dragging && ghost && ghostRect) {
+      const slotEl = findDropPartySlot(ghostRect, e.clientX, e.clientY);
+      if (slotEl) {
+        cleanupDrag();
+        const target = partyTargets.find(t => t.item.id === slotEl.dataset.itemId);
+        if (target) tryPlacePartyItem(item, target);
+        return;
+      }
+
+      const originRect = sourceEl.getBoundingClientRect();
+      const cloneRef = ghost;
+      const srcRef = sourceEl;
+      dragState.ghost = null;
+      cleanupDrag();
+      srcRef.style.opacity = '0.25';
+      document.body.appendChild(cloneRef);
+      cloneRef.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+      requestAnimationFrame(() => {
+        cloneRef.style.transform = `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(1)`;
+        cloneRef.style.opacity = '0.85';
+      });
+      setTimeout(() => {
+        cloneRef.remove();
+        srcRef.style.opacity = '';
+      }, 180);
+    } else if (e.type === 'pointerup') {
+      cleanupDrag();
+      selectedPartyId = selectedPartyId === item.id ? null : item.id;
+      if (selectedPartyId) {
+        SFX.pick();
+        speakCN(item.name);
+      }
+      renderParty();
+    } else {
+      cleanupDrag();
+    }
+  }
+
+  // ===== 按钮交互 =====
+  modeBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    switchMode();
+  });
+
+  cdTabs.addEventListener('click', (e) => {
+    const tab = e.target.closest('.cd-tab');
+    if (!tab) return;
+    ensureAudio();
+    SFX.pick();
+    cdMax = parseInt(tab.dataset.max, 10) || 5;
+    cdTabs.querySelectorAll('.cd-tab').forEach(b => b.classList.toggle('active', b === tab));
+    startCountdownRound(true);
+  });
+
+  nextTargetPill.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    if (!cdLocked) {
+      speakCN(`下一个请点数字${CN_NUMS[cdNext]}`);
+    }
+  });
+
+  partyTip.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    speakCN('把元旦装饰品拖到相同的影子里，布置新年派对吧');
+  });
+
+  hintBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    if (mode === 'countdown') {
+      if (cdLocked) return;
+      cdHintNum = cdNext;
+      showToast(`小提示：点绿色发光的数字 ${cdNext} 灯笼！`);
+      speakCN(`点绿色发光的数字${CN_NUMS[cdNext]}`);
+      renderCountdown();
+    } else {
+      if (partyLocked) return;
+      const target = partyTargets.find(t => !t.filled);
+      if (!target) return;
+      partyHintId = target.item.id;
+      showToast(`小提示：把发光的【${target.item.name}】放到发光影子里！`);
+      speakCN(`把${target.item.name}放到发光的影子里`);
+      renderParty();
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    if (mode === 'countdown') startCountdownRound(true);
+    else startPartyRound(true);
+  });
+
+  nextRoundBtn.addEventListener('click', () => {
+    ensureAudio();
+    SFX.pick();
+    if (mode === 'countdown') startCountdownRound(true);
+    else startPartyRound(true);
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊 声音' : '🔇 静音';
+    soundBtn.classList.toggle('on', soundEnabled);
+    if (!soundEnabled && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    } else if (soundEnabled) {
+      SFX.pick();
+    }
+  });
+
+  fullBtn.addEventListener('click', () => {
+    SFX.pick();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    fullBtn.textContent = document.fullscreenElement ? '⛶ 退出' : '⛶ 全屏';
+  });
+
+  // ===== 盛大烟花引擎 =====
+  const fwCanvas = document.getElementById('fireworksCanvas');
+  const fCtx = fwCanvas.getContext('2d');
+  let fwParticles = [];
+  let fwRunning = false;
+  let fwTimers = [];
+
+  function resizeFW() {
+    fwCanvas.width = window.innerWidth;
+    fwCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeFW);
+  resizeFW();
+
+  function spawnBurst(cx, cy, count = 44) {
+    const colors = ['#FDE047', '#FF6B6B', '#54A0FF', '#2ECC71', '#FF9F43', '#FF9FF3', '#FFFFFF'];
+    const baseColor = colors[Math.floor(Math.random() * colors.length)];
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.16;
+      const speed = 2.0 + Math.random() * 5.2;
+      fwParticles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        color: Math.random() < 0.65 ? baseColor : colors[Math.floor(Math.random() * colors.length)],
+        r: 2.5 + Math.random() * 3,
+        life: 1,
+        decay: 0.014 + Math.random() * 0.012
+      });
+    }
+    if (!fwRunning) {
+      fwRunning = true;
+      loopFireworks();
+    }
+  }
+
+  function launchFireworksShow() {
+    const w = fwCanvas.width;
+    const h = fwCanvas.height;
+    [0, 180, 360, 560, 780, 1000].forEach(delay => {
+      fwTimers.push(setTimeout(() => {
+        spawnBurst(w * (0.18 + Math.random() * 0.64), h * (0.18 + Math.random() * 0.48), 48);
+      }, delay));
+    });
+  }
+
+  function stopFireworks() {
+    fwTimers.forEach(t => clearTimeout(t));
+    fwTimers = [];
+    fwParticles = [];
+    fwRunning = false;
+    fCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+  }
+
+  function loopFireworks() {
+    fCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+    for (let i = fwParticles.length - 1; i >= 0; i--) {
+      const p = fwParticles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.08;
+      p.vx *= 0.98;
+      p.life -= p.decay;
+      if (p.life <= 0) {
+        fwParticles.splice(i, 1);
+        continue;
+      }
+      fCtx.save();
+      fCtx.globalAlpha = p.life;
+      fCtx.fillStyle = p.color;
+      fCtx.shadowColor = p.color;
+      fCtx.shadowBlur = 10;
+      fCtx.beginPath();
+      fCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      fCtx.fill();
+      fCtx.restore();
+    }
+    if (fwParticles.length > 0) {
+      requestAnimationFrame(loopFireworks);
+    } else {
+      fwRunning = false;
+      fCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+    }
+  }
+
+  startCountdownRound(false);
+})();
+</script>
+<script src="../../common/common.js"></script>
+</body>
+</html>
